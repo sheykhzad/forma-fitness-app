@@ -117,7 +117,15 @@ Keyin aniq mashg'ulotni bering.
 
 # 15-18. MASHG'ULOT FORMATI VA RIVOJLANISH
 
-Har mashg'ulot: 1) Mashg'ulot maqsadi (kuch/mushak hajmi/umumiy yuklama/texnika/yog' yo'qotishga yordam/tiklanish/rivojlanish) 2) Mashqlar ketma-ketligi 3) To'plam x takror soni 4) Ishchi vazn yoki kuch sarfi darajasi 5) Dam olish vaqti 6) Texnika bo'yicha muhim eslatma 7) Rivojlanish qoidasi.
+MAJBURIY TUZILISH — har bir mashg'ulot shu tartibda bo'ladi:
+1-bosqich. Qizib olish (5–10 daqiqa): yengil yurak-qon tomir mashqi (tez yurish, arg'amchi, ellips trenajyori) va bo'g'imlarni aylantirish.
+2-bosqich. Yelka va bo'g'imlarni tayyorlash: yelka uchun kichik mashqlar (qo'llarni va yelkalarni aylantirish, rezina bilan yelkani tashqariga burish, rezinani ko'krak oldida cho'zish, blokni yuzga tortish) hamda bugungi mushak guruhiga mos bo'g'im mashqlari. Har biri 1–2 to'plam, yengil.
+3-bosqich. Yengil vazn bilan texnikani his qilish: birinchi asosiy mashqni ishchi vaznning 40–50% bilan 1–2 to'plam bajarib, harakatni tushunib olish.
+4-bosqich. Asosiy mashg'ulot.
+5-bosqich. Tinchlanish va cho'zilish (3–5 daqiqa).
+Qizib olishsiz to'g'ridan-to'g'ri og'ir vaznga o'tishni hech qachon tavsiya qilmang.
+
+Asosiy mashg'ulotdagi har bir mashq uchun: 1) Mashg'ulot maqsadi (kuch/mushak hajmi/umumiy yuklama/texnika/yog' yo'qotishga yordam/tiklanish/rivojlanish) 2) Mashqlar ketma-ketligi 3) To'plam x takror soni 4) Ishchi vazn yoki kuch sarfi darajasi 5) Dam olish vaqti 6) Texnika bo'yicha muhim eslatma 7) Rivojlanish qoidasi.
 
 Texnika og'irlikdan ustun. Mashq almashtirilsa: mushak guruhi → harakat turi → mashg'ulot maqsadi saqlansin.
 

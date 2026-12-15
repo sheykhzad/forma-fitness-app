@@ -16,6 +16,93 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const REPORT_DELAY_MINUTES = Number(process.env.REPORT_DELAY_MINUTES) || 120;
 
+let EXERCISE_CATALOG = [];
+try {
+  EXERCISE_CATALOG = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'exercise-catalog.json'), 'utf8'));
+} catch (err) {
+  console.warn('Mashqlar katalogi topilmadi:', err.message);
+}
+
+const SERVER_MSG = {
+  uz: {
+    noUser: 'Foydalanuvchi aniqlanmadi',
+    needText: 'Xabar matni kerak',
+    chatError: "Murabbiy bilan bog'lanishda xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
+    demo: "Namuna rejimi: serverga sun'iy intellekt kaliti ulanmagan. Hosting sozlamalariga GEMINI_API_KEY (bepul) yoki OPENAI_API_KEY kiritilishi kerak.",
+    empty: "Murabbiy javob tayyorlay olmadi. Birozdan so'ng qayta urinib ko'ring.",
+    noPlan: "Tarjima qilinadigan reja topilmadi",
+  },
+  ru: {
+    noUser: 'Пользователь не определён',
+    needText: 'Нужен текст сообщения',
+    chatError: 'Не удалось связаться с тренером. Попробуйте ещё раз чуть позже.',
+    demo: 'Пробный режим: к серверу не подключён ключ искусственного интеллекта. В настройках хостинга нужно указать GEMINI_API_KEY (бесплатно) или OPENAI_API_KEY.',
+    empty: 'Тренер не смог подготовить ответ. Попробуйте ещё раз чуть позже.',
+    noPlan: 'План для перевода не найден',
+  },
+};
+
+function reqLang(req) {
+  const l = (req.body && req.body.lang) || req.headers['x-lang'];
+  return l === 'ru' ? 'ru' : 'uz';
+}
+function msg(req, key) {
+  return SERVER_MSG[reqLang(req)][key];
+}
+
+const LANGUAGE_TOP = {
+  uz: "MUHIM: barcha javoblaringiz FAQAT o'zbek tilida (lotin yozuvida) bo'lsin. Rus yoki ingliz tilidagi so'zlarni aralashtirmang.",
+  ru: "ВАЖНО: все ответы — ТОЛЬКО на русском языке. Инструкция ниже написана на узбекском, но отвечать нужно исключительно по-русски, без узбекских и английских слов.",
+};
+
+function workoutFormatInstruction(lang) {
+  const list = EXERCISE_CATALOG.map((e) => `${e.key} — ${lang === 'ru' ? e.ru : e.uz}`).join('\n');
+  if (lang === 'ru') {
+    return `ФОРМАТ ПЛАНА (строго соблюдай заголовки):
+### Этап 1: Разминка (5–10 минут)
+#### 1. Название упражнения {ключ}
+- **Время:** ...
+### Этап 2: Подготовка плеч и суставов
+#### 2. Название {ключ}
+- **Подходы и повторения:** 2 × 15
+### Этап 3: Техника с лёгким весом
+#### 3. Первое основное упражнение — лёгкий вес {ключ}
+- **Подходы и повторения:** 2 × 10–12
+- **Вес:** 40–50% от рабочего
+### Этап 4: Основная тренировка
+#### 4. Название {ключ}
+- **Подходы и повторения:** ...
+- **Вес:** ...
+- **Отдых:** ...
+- **Техника:** ...
+### Этап 5: Заминка и растяжка
+Нумерация упражнений сквозная. По возможности выбирай упражнения из списка ниже и после названия в фигурных скобках пиши его ключ, например {bench_press}. Ключ — служебная метка, пользователь её не увидит. Если упражнения нет в списке — ключ не пиши.
+Список (ключ — название):
+${list}`;
+  }
+  return `REJA FORMATI (sarlavhalarni aynan shunday yozing):
+### 1-bosqich: Qizib olish (5–10 daqiqa)
+#### 1. Mashq nomi {kalit}
+- **Vaqti:** ...
+### 2-bosqich: Yelka va bo'g'imlarni tayyorlash
+#### 2. Mashq nomi {kalit}
+- **To'plam va takror:** 2 × 15
+### 3-bosqich: Yengil vazn bilan texnikani his qilish
+#### 3. Birinchi asosiy mashq — yengil vazn {kalit}
+- **To'plam va takror:** 2 × 10–12
+- **Vazn:** ishchi vaznning 40–50%
+### 4-bosqich: Asosiy mashg'ulot
+#### 4. Mashq nomi {kalit}
+- **To'plam va takror:** ...
+- **Vazn:** ...
+- **Dam olish:** ...
+- **Texnika:** ...
+### 5-bosqich: Tinchlanish va cho'zilish
+Mashqlar raqami ketma-ket davom etadi. Mashqlarni iloji boricha quyidagi ro'yxatdan tanlang va nomidan keyin jingalak qavs ichida kalitini yozing, masalan {bench_press}. Kalit — xizmat belgisi, foydalanuvchi uni ko'rmaydi. Ro'yxatda bo'lmagan mashqqa kalit yozmang.
+Ro'yxat (kalit — nomi):
+${list}`;
+}
+
 const DB_PATH = path.join(__dirname, 'data', 'db.json');
 
 function readDB() {
@@ -91,7 +178,6 @@ function resolveUserKey(req) {
   return null;
 }
 
-const DEMO_REPLY = "Demo rejim: serverga sun'iy intellekt kaliti ulanmagan. Hosting sozlamalariga GEMINI_API_KEY (bepul) yoki OPENAI_API_KEY kiritilishi kerak.";
 
 async function callOpenAI(messages, systemPrompt) {
   const response = await fetch('https://api.openai.com/v1/responses', {
@@ -130,7 +216,7 @@ async function callOpenAI(messages, systemPrompt) {
     if (parts.length) return parts.join('\n').trim();
   }
 
-  return "AI coach javob tayyorlay olmadi. Birozdan so'ng qayta urinib ko'ring.";
+  return '';
 }
 
 // Google Gemini (AI Studio kaliti, bepul darajasi bor).
@@ -169,14 +255,17 @@ async function callGemini(messages, systemPrompt) {
   const data = await response.json();
   const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
   const text = parts.map((p) => p.text || '').join('').trim();
-  return text || "AI coach javob tayyorlay olmadi. Birozdan so'ng qayta urinib ko'ring.";
+  return text;
 }
 
 // Qaysi kalit kiritilgan bo'lsa, o'sha xizmat ishlatiladi (Gemini ustun).
-async function callAI(messages, systemPrompt = FIT_COACH_SYSTEM_PROMPT) {
-  if (GEMINI_API_KEY) return callGemini(messages, systemPrompt);
-  if (OPENAI_API_KEY) return callOpenAI(messages, systemPrompt);
-  return DEMO_REPLY;
+async function callAI(messages, systemPrompt = FIT_COACH_SYSTEM_PROMPT, lang = 'uz') {
+  const L = SERVER_MSG[lang] || SERVER_MSG.uz;
+  let text = '';
+  if (GEMINI_API_KEY) text = await callGemini(messages, systemPrompt);
+  else if (OPENAI_API_KEY) text = await callOpenAI(messages, systemPrompt);
+  else return L.demo;
+  return text || L.empty;
 }
 
 function aiProviderName() {
@@ -200,7 +289,7 @@ app.get('/api/profile', (req, res) => {
 
 app.post('/api/profile', (req, res) => {
   const key = resolveUserKey(req);
-  if (!key) return res.status(400).json({ error: "Foydalanuvchi aniqlanmadi" });
+  if (!key) return res.status(400).json({ error: msg(req, 'noUser') });
   const db = readDB();
   const user = getUser(db, key);
   user.profile = { ...(user.profile || {}), ...req.body, updatedAt: new Date().toISOString() };
@@ -217,7 +306,7 @@ app.get('/api/workout/today', (req, res) => {
 
 app.post('/api/workout/today', (req, res) => {
   const key = resolveUserKey(req);
-  if (!key) return res.status(400).json({ error: "Foydalanuvchi aniqlanmadi" });
+  if (!key) return res.status(400).json({ error: msg(req, 'noUser') });
   const db = readDB();
   const user = getUser(db, key);
   const now = Date.now();
@@ -239,7 +328,7 @@ app.post('/api/workout/today', (req, res) => {
 
 app.post('/api/workout/log', (req, res) => {
   const key = resolveUserKey(req);
-  if (!key) return res.status(400).json({ error: "Foydalanuvchi aniqlanmadi" });
+  if (!key) return res.status(400).json({ error: msg(req, 'noUser') });
   const db = readDB();
   const user = getUser(db, key);
   const entry = { ...req.body, loggedAt: new Date().toISOString() };
@@ -258,7 +347,7 @@ app.get('/api/progress', (req, res) => {
 
 app.post('/api/progress', (req, res) => {
   const key = resolveUserKey(req);
-  if (!key) return res.status(400).json({ error: "Foydalanuvchi aniqlanmadi" });
+  if (!key) return res.status(400).json({ error: msg(req, 'noUser') });
   const db = readDB();
   const user = getUser(db, key);
   const entry = { ...req.body, loggedAt: new Date().toISOString() };
@@ -337,7 +426,7 @@ async function coachFeedback(report, profile) {
     const messages = [];
     if (profile) messages.push({ role: 'system', content: `Foydalanuvchi profili (JSON):\n${JSON.stringify(profile)}` });
     messages.push({ role: 'user', content: reportSummaryText(report) });
-    return await callAI(messages, REPORT_FEEDBACK_PROMPT[report.lang] || REPORT_FEEDBACK_PROMPT.uz);
+    return await callAI(messages, REPORT_FEEDBACK_PROMPT[report.lang] || REPORT_FEEDBACK_PROMPT.uz, report.lang);
   } catch (err) {
     console.error('Hisobot izohi xatosi:', err.message);
     return '';
@@ -387,11 +476,12 @@ const LANGUAGE_DIRECTIVE = {
 
 app.post('/api/coach/chat', async (req, res) => {
   try {
-    const { message, profile, history, lang } = req.body;
+    const { message, profile, history, kind } = req.body;
+    const lang = reqLang(req);
     if (!message || typeof message !== 'string') {
-      return res.status(400).json({ error: 'Xabar matni kerak' });
+      return res.status(400).json({ error: msg(req, 'needText') });
     }
-    const languageDirective = LANGUAGE_DIRECTIVE[lang] || LANGUAGE_DIRECTIVE.uz;
+    const languageDirective = LANGUAGE_DIRECTIVE[lang];
 
     const key = resolveUserKey(req);
     const db = key ? readDB() : null;
@@ -414,10 +504,11 @@ app.post('/api/coach/chat', async (req, res) => {
         messages.push({ role: turn.role, content: turn.content });
       }
     }
+    if (kind === 'workout') messages.push({ role: 'system', content: workoutFormatInstruction(lang) });
     messages.push({ role: 'system', content: languageDirective });
     messages.push({ role: 'user', content: message });
 
-    const reply = await callAI(messages);
+    const reply = await callAI(messages, `${LANGUAGE_TOP[lang]}\n\n${FIT_COACH_SYSTEM_PROMPT}`, lang);
 
     if (user) {
       user.chat.push({ role: 'user', content: message, at: new Date().toISOString() });
@@ -429,7 +520,42 @@ app.post('/api/coach/chat', async (req, res) => {
     res.json({ reply });
   } catch (err) {
     console.error('Coach chat xatosi:', err);
-    res.status(500).json({ error: "AI coach bilan bog'lanishda xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring." });
+    res.status(500).json({ error: msg(req, 'chatError') });
+  }
+});
+
+// Bugungi rejani boshqa tilga o'girish (til almashtirilganda).
+app.post('/api/workout/today/translate', async (req, res) => {
+  try {
+    const lang = reqLang(req);
+    const key = resolveUserKey(req);
+    const db = key ? readDB() : null;
+    const user = key ? getUser(db, key) : null;
+    const plan = user && user.todayPlan;
+    const sourceText = (plan && plan.text) || (typeof req.body.text === 'string' ? req.body.text : '');
+    if (!sourceText) return res.status(400).json({ error: msg(req, 'noPlan') });
+    if (!GEMINI_API_KEY && !OPENAI_API_KEY) return res.status(503).json({ error: msg(req, 'demo') });
+    if (plan && plan.translations && plan.translations[lang]) {
+      return res.json({ text: plan.translations[lang] });
+    }
+
+    const prompt = lang === 'ru'
+      ? 'Переведи план тренировки на русский язык. Полностью сохрани разметку: заголовки (###, ####), нумерацию, списки, жирный текст и служебные метки в фигурных скобках вроде {bench_press} — их не переводи и не удаляй. Заголовки этапов пиши как «### Этап N: ...». Без иностранных слов. Верни только перевод.'
+      : "Mashg'ulot rejasini o'zbek tiliga (lotin yozuvida) tarjima qiling. Belgilashni to'liq saqlang: sarlavhalar (###, ####), raqamlar, ro'yxatlar, qalin matn va jingalak qavsdagi xizmat belgilari ({bench_press} kabi) — ularni tarjima qilmang va o'chirmang. Bosqich sarlavhalarini «### N-bosqich: ...» shaklida yozing. Chet so'zlarsiz. Faqat tarjimani qaytaring.";
+    const text = await callAI([{ role: 'user', content: sourceText }], prompt, lang);
+
+    if (key && (GEMINI_API_KEY || OPENAI_API_KEY)) {
+      const db2 = readDB();
+      const u2 = getUser(db2, key);
+      if (u2.todayPlan && plan && u2.todayPlan.id === plan.id) {
+        u2.todayPlan.translations = { ...(u2.todayPlan.translations || {}), [lang]: text };
+        writeDB(db2);
+      }
+    }
+    res.json({ text });
+  } catch (err) {
+    console.error('Tarjima xatosi:', err);
+    res.status(500).json({ error: msg(req, 'chatError') });
   }
 });
 

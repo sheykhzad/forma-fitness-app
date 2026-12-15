@@ -220,6 +220,22 @@
   .hist-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #262a33; font-size: 13px; }
   .hist-item:last-child { border-bottom: none; }
   .hist-item .meta { color: var(--muted); font-size: 12px; }
+
+  .stage-title {
+    display: flex; align-items: center; gap: 8px; margin: 18px 0 10px;
+    font-size: 13px; font-weight: 700; color: var(--accent); text-transform: none;
+  }
+  .stage-title::after { content: ""; flex: 1; height: 1px; background: #2c313c; }
+  .stage-title:first-child { margin-top: 0; }
+  .ex-media { display: flex; gap: 6px; margin: 8px 0 4px; }
+  .ex-media img {
+    flex: 1; min-width: 0; height: 92px; object-fit: cover; border-radius: 10px;
+    background: #fff; cursor: pointer;
+  }
+  .ex-media-cap { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .exercise-links a.video-main {
+    background: #dc2626; color: #fff; font-weight: 600; font-size: 12px; padding: 6px 12px;
+  }
 </style>
 </head>
 <body>
@@ -698,8 +714,15 @@ const translations = {
     unknown: "noma'lum",
     none: "yo'q",
     aiChooses: "murabbiy tanlasin",
-    ytLink: "Video orqali ko'rish",
+    ytLink: "Videoda ko'rish",
+    ytLinkRu: "Videoda ko'rish (rus tilida)",
+    moreVideos: "Boshqa videolar",
     imgLink: "Rasmlarni ko'rish",
+    imgCaption: "Boshlanish va tugash holati",
+    warmupGroup: "Qizib olish va bo'g'imlarni tayyorlash",
+    exercisesCount: "{n} ta mashq",
+    translatingPlan: "Reja o'zbek tiliga o'girilmoqda...",
+    translateFailed: "Rejani o'girib bo'lmadi. Yangi so'rovdan o'tib, rejani qayta oling.",
     searchTechnique: "mashqini to'g'ri bajarish texnikasi",
 
     progressCtaTitle: "Hozirgi natijangizni saqlang",
@@ -863,7 +886,14 @@ const translations = {
     none: "нет",
     aiChooses: "пусть выберет тренер",
     ytLink: "Смотреть видео",
+    ytLinkRu: "Смотреть видео",
+    moreVideos: "Другие видео",
     imgLink: "Смотреть изображения",
+    imgCaption: "Начальное и конечное положение",
+    warmupGroup: "Разминка и подготовка суставов",
+    exercisesCount: "упражнений: {n}",
+    translatingPlan: "План переводится на русский язык...",
+    translateFailed: "Не удалось перевести план. Пройдите опрос заново и получите новый план.",
     searchTechnique: "правильная техника выполнения упражнения",
 
     progressCtaTitle: "Сохраните свой текущий результат",
@@ -902,6 +932,11 @@ function applyLanguage(lang) {
   document.getElementById('langRu').classList.toggle('active', lang === 'ru');
   document.getElementById('modeBadge').textContent = isTelegram ? t('modeTelegram') : t('modeWeb');
   refreshReportUI();
+  showPlan();
+  renderChat(Store.getChat());
+  ['recipeResult', 'compareResult'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+  const doneCard = document.getElementById('reportDoneCard');
+  if (doneCard) doneCard.style.display = 'none';
   loadProgress();
   refreshNutrition();
 }
@@ -916,6 +951,7 @@ if (tg) { tg.ready(); tg.expand(); }
 async function api(path, method, body) {
   const headers = { 'Content-Type': 'application/json' };
   if (isTelegram) headers['X-Telegram-Init-Data'] = tg.initData;
+  headers['X-Lang'] = currentLang;
   const res = await fetch(path, {
     method: method || 'GET',
     headers,
@@ -991,15 +1027,79 @@ function inlineFormat(str) {
   return str.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
-function exerciseLinksHtml(name) {
-  const q = encodeURIComponent(name + ' ' + t('searchTechnique'));
-  const ytUrl = 'https://www.youtube.com/results?search_query=' + q;
-  const imgUrl = 'https://www.google.com/search?tbm=isch&q=' + q;
-  return `<div class="exercise-links"><a href="${ytUrl}" target="_blank" rel="noopener">🎥 ${t('ytLink')}</a><a href="${imgUrl}" target="_blank" rel="noopener">🖼 ${t('imgLink')}</a></div>`;
+let CATALOG = {};
+async function loadCatalog() {
+  try {
+    const list = await (await fetch('/exercise-catalog.json')).json();
+    CATALOG = {};
+    list.forEach((e) => { CATALOG[e.key] = e; });
+  } catch { CATALOG = {}; }
 }
+
+function normName(str) {
+  return String(str || '').toLowerCase().replace(/[ʻʼ‘’`]/g, "'").replace(/[^a-zа-яё0-9']+/g, ' ').trim();
+}
+
+// "Nomi {kalit}" -> { name, key }. Kalit bo'lmasa, nom bo'yicha katalogdan qidiradi.
+function parseExerciseTitle(raw) {
+  let text = String(raw || '').replace(/\*\*/g, '').trim();
+  let key = '';
+  const m = text.match(/\s*\{([a-z0-9_]+)\}\s*/);
+  if (m) { key = m[1]; text = text.replace(m[0], ' ').trim(); }
+  if (!CATALOG[key]) {
+    key = '';
+    const n = normName(text.replace(/\s+[—-]\s+.*$/, ''));
+    for (const e of Object.values(CATALOG)) {
+      if (normName(e.uz) === n || normName(e.ru) === n) { key = e.key; break; }
+    }
+  }
+  return { name: text, key };
+}
+
+function stripKeys(str) {
+  return String(str || '').replace(/\s*\{[a-z0-9_]+\}/g, '');
+}
+
+function exerciseLinksHtml(name, key) {
+  const e = CATALOG[key];
+  const q = encodeURIComponent(name + ' ' + t('searchTechnique'));
+  const searchUrl = 'https://www.youtube.com/results?search_query=' + q;
+  let html = '';
+  if (e && e.img) {
+    html += `<div class="ex-media"><img src="/ex-img/${e.key}-0.jpg" alt="" loading="lazy" data-full="/ex-img/${e.key}-0.jpg"><img src="/ex-img/${e.key}-1.jpg" alt="" loading="lazy" data-full="/ex-img/${e.key}-1.jpg"></div><div class="ex-media-cap">${t('imgCaption')}</div>`;
+  }
+  html += '<div class="exercise-links">';
+  if (e) {
+    const vid = currentLang === 'uz' && e.videoUz ? e.videoUz : e.videoRu;
+    const label = currentLang === 'uz' && !e.videoUz ? t('ytLinkRu') : t('ytLink');
+    html += `<a class="video-main ext-link" href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener">▶ ${label}</a>`;
+    html += `<a class="ext-link" href="${searchUrl}" target="_blank" rel="noopener">🔎 ${t('moreVideos')}</a>`;
+  } else {
+    html += `<a class="video-main ext-link" href="${searchUrl}" target="_blank" rel="noopener">▶ ${t('ytLink')}</a>`;
+    html += `<a class="ext-link" href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">🖼 ${t('imgLink')}</a>`;
+  }
+  return html + '</div>';
+}
+
+// Telegram ichida tashqi havolalarni to'g'ri ochish.
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a.ext-link');
+  if (a && tg && isTelegram && tg.openLink) { ev.preventDefault(); tg.openLink(a.href); return; }
+  const img = ev.target.closest('.ex-media img');
+  if (img) window.open(img.dataset.full, '_blank');
+});
 
 function renderMarkdown(text) {
   const lines = escapeHtml(text || '').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const hm = lines[i].trim().match(/^#{4,6}\s+\d+\.\s*(.+)$/);
+    if (hm) {
+      const { name, key } = parseExerciseTitle(hm[1]);
+      lines[i] = lines[i].replace(hm[1], name) + (key ? ' \u0000' + key : '');
+    } else {
+      lines[i] = stripKeys(lines[i]);
+    }
+  }
   let html = '';
   let inList = false;
   const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
@@ -1014,12 +1114,13 @@ function renderMarkdown(text) {
     if (headerMatch) {
       closeList();
       const level = headerMatch[1].length;
-      const content = inlineFormat(headerMatch[2]);
+      const [headText, exKey] = headerMatch[2].split(' \u0000');
+      const content = inlineFormat(headText);
       const tag = 'h' + Math.min(level, 6);
       html += `<${tag}>${content}</${tag}>`;
-      const exerciseMatch = headerMatch[2].match(/^\d+\.\s*\*{0,2}(.+?)\*{0,2}$/);
+      const exerciseMatch = headText.match(/^\d+\.\s*(.+)$/);
       if (level >= 4 && exerciseMatch) {
-        html += exerciseLinksHtml(exerciseMatch[1].trim());
+        html += exerciseLinksHtml(exerciseMatch[1].trim(), exKey || '');
       }
       continue;
     }
@@ -1039,26 +1140,30 @@ function renderMarkdown(text) {
 }
 
 function renderWorkoutPlan(text) {
-  const escaped = escapeHtml(text || '');
-  const lines = escaped.split('\n');
+  const lines = String(text || '').split('\n');
   let intro = '';
-  const cards = [];
+  const blocks = [];
   let current = null;
+  let num = 0;
 
   for (const raw of lines) {
-    const line = raw.trim();
+    const line = stripKeysExceptHeader(raw.trim());
     if (!line || /^-{3,}$/.test(line)) continue;
 
     const headerMatch = line.match(/^(#{1,6})\s+(.*)$/);
     if (headerMatch) {
       const level = headerMatch[1].length;
       const content = headerMatch[2];
-      const exerciseMatch = content.match(/^\d+\.\s*\*{0,2}(.+?)\*{0,2}$/);
+      const exerciseMatch = content.match(/^\d+\.\s*(.+)$/);
       if (level >= 4 && exerciseMatch) {
-        current = { title: exerciseMatch[1].trim(), rows: [] };
-        cards.push(current);
-      } else if (!current) {
-        intro += `<p>${inlineFormat(content)}</p>`;
+        const { name, key } = parseExerciseTitle(exerciseMatch[1]);
+        current = { type: 'card', title: name, key, rows: [] };
+        blocks.push(current);
+      } else if (blocks.length || /bosqich|этап/i.test(content)) {
+        current = null;
+        blocks.push({ type: 'stage', title: content.replace(/\*\*/g, '') });
+      } else {
+        intro += `<p>${inlineFormat(escapeHtml(content))}</p>`;
       }
       continue;
     }
@@ -1068,35 +1173,40 @@ function renderWorkoutPlan(text) {
     const labelMatch = text2.match(/^\*\*(.+?):\*\*\s*(.*)$/);
 
     if (current) {
-      if (labelMatch) {
-        current.rows.push({ label: labelMatch[1], value: labelMatch[2] });
-      } else {
-        current.rows.push({ label: '', value: text2 });
-      }
+      current.rows.push(labelMatch ? { label: labelMatch[1], value: labelMatch[2] } : { label: '', value: text2 });
+    } else if (blocks.length) {
+      blocks.push({ type: 'note', text: text2 });
     } else {
-      intro += `<p>${inlineFormat(text2)}</p>`;
+      intro += `<p>${inlineFormat(escapeHtml(text2))}</p>`;
     }
   }
 
-  if (!cards.length) return renderMarkdown(text);
+  if (!blocks.some((b) => b.type === 'card')) return renderMarkdown(text);
 
   let html = intro ? `<div class="plan-intro">${intro}</div>` : '';
-  cards.forEach((card, i) => {
+  for (const b of blocks) {
+    if (b.type === 'stage') { html += `<div class="stage-title">${escapeHtml(b.title)}</div>`; continue; }
+    if (b.type === 'note') { html += `<div class="exercise-row-note">${inlineFormat(escapeHtml(b.text))}</div>`; continue; }
+    num++;
     html += `<div class="exercise-card">`;
-    html += `<div class="exercise-card-head"><span class="exercise-num">${i + 1}</span><span class="exercise-name">${inlineFormat(card.title)}</span></div>`;
-    html += exerciseLinksHtml(card.title);
+    html += `<div class="exercise-card-head"><span class="exercise-num">${num}</span><span class="exercise-name">${escapeHtml(b.title)}</span></div>`;
+    html += exerciseLinksHtml(b.title, b.key);
     html += `<div class="exercise-rows">`;
-    card.rows.forEach((r) => {
+    b.rows.forEach((r) => {
       if (r.label) {
-        html += `<div class="exercise-row"><span class="exercise-row-label">${inlineFormat(r.label)}</span><span class="exercise-row-value">${inlineFormat(r.value)}</span></div>`;
+        html += `<div class="exercise-row"><span class="exercise-row-label">${inlineFormat(escapeHtml(r.label))}</span><span class="exercise-row-value">${inlineFormat(escapeHtml(r.value))}</span></div>`;
       } else if (r.value) {
-        html += `<div class="exercise-row-note">${inlineFormat(r.value)}</div>`;
+        html += `<div class="exercise-row-note">${inlineFormat(escapeHtml(r.value))}</div>`;
       }
     });
     html += `</div></div>`;
-  });
-
+  }
   return html;
+}
+
+// Sarlavhadan tashqari qatorlardagi xizmat belgilarini olib tashlash.
+function stripKeysExceptHeader(line) {
+  return /^#{4,6}\s+\d+\./.test(line) ? line : stripKeys(line);
 }
 
 function switchScreen(name) {
@@ -1168,7 +1278,7 @@ document.getElementById('briefEnergy').addEventListener('input', (e) => {
   document.getElementById('energyVal').textContent = e.target.value;
 });
 
-async function sendCoachMessage(text, { silent } = {}) {
+async function sendCoachMessage(text, { silent, kind } = {}) {
   const chat = Store.getChat();
   if (!silent) {
     chat.push({ role: 'user', content: text });
@@ -1180,6 +1290,7 @@ async function sendCoachMessage(text, { silent } = {}) {
     profile,
     history: chat.slice(-12),
     lang: currentLang,
+    kind: kind || 'chat',
   };
   const data = await api('/api/coach/chat', 'POST', body);
   chat.push({ role: 'assistant', content: data.reply });
@@ -1235,14 +1346,14 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   const brief = { goal: goalCode, muscleGroup, energy, sleep, lastWorkout, time: timeCode, pain };
 
   const briefText = currentLang === 'ru'
-    ? `Сегодняшние данные: цель=${t(GOAL_LABEL_KEY[goalCode])}, желаемая группа мышц=${muscleGroup}, энергия=${energy}/10, сон=${sleep} часов, последняя тренировка=${lastWorkout}, время сегодня=${t(TIME_LABEL_KEY[timeCode])}, боль/дискомфорт=${pain}. На основе этих данных составь полный план тренировки на сегодня (упражнения, подходы и повторения, вес или уровень нагрузки, отдых, техника, принцип прогрессии). Всё только на русском языке, без иностранных слов и жаргона, названия упражнений переведи на русский.`
-    : `Bugungi ma'lumotlar: maqsad=${t(GOAL_LABEL_KEY[goalCode])}, istalgan mushak guruhi=${muscleGroup}, energiya=${energy}/10, uyqu=${sleep} soat, oxirgi mashg'ulot=${lastWorkout}, bugungi vaqt=${t(TIME_LABEL_KEY[timeCode])}, og'riq/noqulaylik=${pain}. Shu ma'lumotlarga asosan bugungi to'liq mashg'ulot rejasini (mashqlar, to'plam va takrorlar soni, vazn yoki kuch sarfi darajasi, dam olish, texnika, progression tamoyili) tuzib bering. Hammasi faqat o'zbek tilida, chet so'z va jargonlarsiz, mashq nomlarini ham o'zbekchaga tarjima qilib yozing.`;
+    ? `Сегодняшние данные: цель=${t(GOAL_LABEL_KEY[goalCode])}, желаемая группа мышц=${muscleGroup}, энергия=${energy}/10, сон=${sleep} часов, последняя тренировка=${lastWorkout}, время сегодня=${t(TIME_LABEL_KEY[timeCode])}, боль/дискомфорт=${pain}. Составь полный план тренировки на сегодня: сначала разминка, затем подготовка плеч и суставов, затем первое основное упражнение с лёгким весом для отработки техники, после этого основная часть (подходы, повторения, вес, отдых, техника, как увеличивать нагрузку) и в конце растяжка. Всё только на русском языке.`
+    : `Bugungi ma'lumotlar: maqsad=${t(GOAL_LABEL_KEY[goalCode])}, istalgan mushak guruhi=${muscleGroup}, energiya=${energy}/10, uyqu=${sleep} soat, oxirgi mashg'ulot=${lastWorkout}, bugungi vaqt=${t(TIME_LABEL_KEY[timeCode])}, og'riq/noqulaylik=${pain}. Bugungi to'liq mashg'ulot rejasini tuzing: avval qizib olish, keyin yelka va bo'g'imlarni tayyorlovchi kichik mashqlar, keyin birinchi asosiy mashqni yengil vazn bilan texnikani his qilish uchun bajarish, so'ng asosiy qism (to'plam, takror, vazn, dam olish, texnika, yuklamani qanday oshirish) va oxirida cho'zilish. Hammasi faqat o'zbek tilida.`;
 
   const btn = document.getElementById('getWorkoutBtn');
   btn.disabled = true;
   btn.textContent = t('btnPreparing');
   try {
-    const reply = await sendCoachMessage(briefText, { silent: true });
+    const reply = await sendCoachMessage(briefText, { silent: true, kind: 'workout' });
     const plan = { brief, text: reply, exercises: extractExercises(reply), lang: currentLang };
     currentPlan = await Store.setTodayPlan(plan);
     document.getElementById('planText').innerHTML = renderWorkoutPlan(reply);
@@ -1279,27 +1390,85 @@ function stripMd(str) {
 function extractExercises(text) {
   const list = [];
   let cur = null;
+  let stage = 0;
   for (const raw of String(text || '').split('\n')) {
     const line = raw.trim();
     const h = line.match(/^#{3,6}\s+\d+\.\s*(.+)$/);
-    if (h) { cur = { name: stripMd(h[1]), target: '', rows: [] }; list.push(cur); continue; }
+    if (h) {
+      const { name, key } = parseExerciseTitle(h[1]);
+      cur = { name, key, stage, rows: [] };
+      list.push(cur);
+      continue;
+    }
+    const st = line.match(/^#{1,3}\s+.*?(?:(\d+)\s*-\s*bosqich|этап\s*(\d+))/i);
+    if (st) { stage = Number(st[1] || st[2]); cur = null; continue; }
     if (/^#{1,6}\s/.test(line)) { cur = null; continue; }
-    if (cur && line) cur.rows.push(stripMd(line));
+    if (cur && line) cur.rows.push(stripMd(stripKeys(line)));
   }
   const keyRe = /to'plam|to‘plam|takror|vazn|kuch sarfi|подход|повтор|вес|нагрузк/i;
-  return list.slice(0, 20).map((e) => {
+  const items = list.map((e) => {
     let parts = e.rows.filter((r) => keyRe.test(r)).map((r) => r.replace(/^[^:]{1,40}:\s*/, ''));
     if (!parts.length) parts = e.rows.filter((r) => /\d/.test(r)).slice(0, 1);
     let target = parts.slice(0, 2).join(' · ');
     if (target.length > 90) target = target.slice(0, 88) + '…';
-    return { name: e.name.slice(0, 120), target };
+    return { name: e.name.slice(0, 120), target, stage: e.stage };
   });
+  // 1–2-bosqich (qizib olish) bitta band bo'ladi, 5-bosqich (cho'zilish) hisobotga kirmaydi.
+  const warm = items.filter((e) => e.stage === 1 || e.stage === 2);
+  const main = items.filter((e) => !(e.stage === 1 || e.stage === 2 || e.stage >= 5));
+  const out = [];
+  if (warm.length) out.push({ name: t('warmupGroup'), target: t('exercisesCount').replace('{n}', warm.length) });
+  main.slice(0, 20).forEach((e) => out.push({ name: e.name, target: e.target }));
+  return out;
 }
 
 function planExercises(plan) {
   if (!plan) return [];
   if (Array.isArray(plan.exercises) && plan.exercises.length) return plan.exercises;
   return extractExercises(plan.text);
+}
+
+function planLang(plan) { return plan && plan.lang === 'ru' ? 'ru' : 'uz'; }
+function planTextFor(plan, lang) {
+  if (!plan || !plan.text) return '';
+  if (planLang(plan) === lang) return plan.text;
+  return (plan.translations && plan.translations[lang]) || '';
+}
+
+let planTranslating = false;
+async function showPlan() {
+  const el = document.getElementById('planText');
+  if (!currentPlan || !currentPlan.text) return;
+  const lang = currentLang;
+  let text = planTextFor(currentPlan, lang);
+  if (!text) {
+    el.innerHTML = `<p class="muted">⏳ ${t('translatingPlan')}</p>`;
+    if (planTranslating) return;
+    planTranslating = true;
+    try {
+      const res = await api('/api/workout/today/translate', 'POST', { lang, text: currentPlan.text });
+      currentPlan.translations = { ...(currentPlan.translations || {}), [lang]: res.text };
+      if (!isTelegram) lsSet('forma_today_plan', currentPlan);
+    } catch {
+      planTranslating = false;
+      if (lang === currentLang) el.innerHTML = `<p class="muted">${t('translateFailed')}</p>`;
+      return;
+    }
+    planTranslating = false;
+    if (lang !== currentLang) return showPlan();
+    text = currentPlan.translations[lang];
+  }
+  el.innerHTML = renderWorkoutPlan(text);
+  relabelReportDraft(text);
+}
+
+// Til almashganda hisobot bandlarini yangi tildagi nomlar bilan almashtirish (belgilar saqlanadi).
+function relabelReportDraft(text) {
+  if (!reportDraft) return;
+  const ex = extractExercises(text);
+  if (ex.length !== reportDraft.exercises.length) return;
+  ex.forEach((e, i) => { reportDraft.exercises[i].name = e.name; reportDraft.exercises[i].target = e.target; });
+  refreshReportUI();
 }
 
 function resetReportDraft() {
@@ -1487,7 +1656,8 @@ function renderHistory() {
 function refreshReportUI() {
   if (!reportDraft) return;
   const card = document.getElementById('reportCard');
-  const pending = currentPlan && currentPlan.text && !currentPlan.reportedAt && planExercises(currentPlan).length;
+  // Reja joriy tilda tayyor bo'lmaguncha hisobot ko'rsatilmaydi (tillar aralashmasligi uchun).
+  const pending = currentPlan && planTextFor(currentPlan, currentLang) && !currentPlan.reportedAt && planExercises(currentPlan).length;
   card.style.display = pending ? 'block' : 'none';
   if (pending) {
     // Til almashganda ism/maqsad o'zgarmaydi, faqat yozuvlar qayta chiziladi.
@@ -1743,6 +1913,7 @@ document.getElementById('recipeBtn').addEventListener('click', async () => {
 });
 
 async function init() {
+  await loadCatalog();
   applyLanguage(currentLang);
 
   const profile = await Store.getProfile();
@@ -1754,7 +1925,7 @@ async function init() {
 
   const plan = await Store.getTodayPlan();
   if (plan && plan.text) {
-    document.getElementById('planText').innerHTML = renderWorkoutPlan(plan.text);
+    currentPlan = plan;
     document.getElementById('planCard').style.display = 'block';
     document.getElementById('briefCard').style.display = 'none';
     document.getElementById('progressCtaCard').style.display = 'block';
@@ -1764,6 +1935,7 @@ async function init() {
   try { reportsCache = (await Store.getReports()) || []; } catch { reportsCache = []; }
   resetReportDraft();
   refreshReportUI();
+  if (currentPlan) showPlan();
   if (new URLSearchParams(location.search).get('report') === '1') {
     const target = document.getElementById('reportCard').style.display === 'block' ? 'reportCard' : 'historyCard';
     setTimeout(() => document.getElementById(target).scrollIntoView({ behavior: 'smooth' }), 300);

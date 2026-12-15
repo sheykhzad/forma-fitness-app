@@ -130,3 +130,10 @@ git push -u origin main
 
 - Bepul xizmat 15 daqiqa so'rovsiz qolsa "uxlaydi" — bu vaqtda bot ham eslatma yubormaydi. Uyg'oq turishi uchun bepul kuzatuv xizmatida (masalan cron-job.org yoki UptimeRobot) har 10 daqiqada `https://<sizning-manzil>/health` manziliga so'rov qo'ying.
 - `data/db.json` har qayta joylashda (deploy) o'chadi. Doimiy saqlash uchun keyinroq bepul ma'lumotlar bazasiga o'tish kerak.
+
+## Mashqlar katalogi (video va rasm)
+
+- `public/exercise-catalog.json` — 51 ta mashq: o'zbekcha va ruscha nom, YouTube'dagi texnika videosi, rasm.
+- `public/ex-img/` — mashqning boshlanish va tugash holati rasmlari ([free-exercise-db](https://github.com/yuhonas/free-exercise-db), jamoat mulki).
+- Murabbiy rejadagi har bir mashq nomidan keyin `{kalit}` belgisini qo'yadi; ilova uni ko'rsatmaydi, faqat mos video va rasmni ulaydi.
+- Har bir reja 5 bosqichdan iborat: qizib olish → yelka va bo'g'imlar → yengil vazn bilan texnika → asosiy qism → cho'zilish.

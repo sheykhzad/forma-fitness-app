@@ -1,0 +1,461 @@
+[
+ {
+  "key": "general_warmup",
+  "stage": "warmup",
+  "uz": "Umumiy qizib olish (bo'g'imlarni aylantirish)",
+  "ru": "Общая разминка (вращения в суставах)",
+  "videoUz": "O3lg-1z0UD0",
+  "videoRu": "RW5jXoXVhIg",
+  "img": false
+ },
+ {
+  "key": "jumping_jacks",
+  "stage": "warmup",
+  "uz": "Joyida sakrab qo'l-oyoqni ochish",
+  "ru": "Прыжки «звёздочка»",
+  "videoUz": "",
+  "videoRu": "zVJ8GZS22v4",
+  "img": false
+ },
+ {
+  "key": "rope_jumping",
+  "stage": "warmup",
+  "uz": "Arg'amchida sakrash",
+  "ru": "Прыжки на скакалке",
+  "videoUz": "",
+  "videoRu": "PHG3Z7dYGs0",
+  "img": true
+ },
+ {
+  "key": "treadmill_walk",
+  "stage": "warmup",
+  "uz": "Yugurish yo'lakchasida tez yurish",
+  "ru": "Быстрая ходьба на беговой дорожке",
+  "videoUz": "",
+  "videoRu": "oX8j00FgUwQ",
+  "img": true
+ },
+ {
+  "key": "elliptical",
+  "stage": "warmup",
+  "uz": "Ellips trenajyorida yurish",
+  "ru": "Эллиптический тренажёр",
+  "videoUz": "",
+  "videoRu": "TdFvzjfamLg",
+  "img": true
+ },
+ {
+  "key": "arm_circles",
+  "stage": "mobility",
+  "uz": "Qo'llarni aylantirish",
+  "ru": "Вращения руками",
+  "videoUz": "",
+  "videoRu": "-O-Jf31xLV8",
+  "img": true
+ },
+ {
+  "key": "shoulder_circles",
+  "stage": "mobility",
+  "uz": "Yelkalarni aylantirish",
+  "ru": "Вращения плечами",
+  "videoUz": "",
+  "videoRu": "_DAPLbNxQCA",
+  "img": true
+ },
+ {
+  "key": "band_external_rotation",
+  "stage": "mobility",
+  "uz": "Rezina bilan yelkani tashqariga burish",
+  "ru": "Наружная ротация плеча с резинкой",
+  "videoUz": "",
+  "videoRu": "tkJ-BwqiTDE",
+  "img": true
+ },
+ {
+  "key": "band_pull_apart",
+  "stage": "mobility",
+  "uz": "Rezinani ko'krak oldida cho'zish",
+  "ru": "Разведение резинки перед грудью",
+  "videoUz": "",
+  "videoRu": "UDAZKRAz2ts",
+  "img": true
+ },
+ {
+  "key": "face_pull",
+  "stage": "mobility",
+  "uz": "Blokni yuzga tortish",
+  "ru": "Тяга верхнего блока к лицу",
+  "videoUz": "",
+  "videoRu": "EIyGKL5zxcc",
+  "img": true
+ },
+ {
+  "key": "cat_stretch",
+  "stage": "mobility",
+  "uz": "Mushuk cho'zilishi (bel uchun)",
+  "ru": "Упражнение «кошка» для спины",
+  "videoUz": "",
+  "videoRu": "DzMj_xJ3syc",
+  "img": true
+ },
+ {
+  "key": "bodyweight_squat",
+  "stage": "mobility",
+  "uz": "O'z vazn bilan cho'kkalab turish",
+  "ru": "Приседания без веса",
+  "videoUz": "",
+  "videoRu": "gml-R27ufas",
+  "img": true
+ },
+ {
+  "key": "glute_bridge",
+  "stage": "mobility",
+  "uz": "Yotib dumbani ko'tarish",
+  "ru": "Ягодичный мостик",
+  "videoUz": "",
+  "videoRu": "v6P1NXEJrmI",
+  "img": true
+ },
+ {
+  "key": "bench_press",
+  "stage": "main",
+  "uz": "Yotib shtangani ko'krakdan itarish",
+  "ru": "Жим штанги лёжа",
+  "videoUz": "",
+  "videoRu": "XUeE5cTzsfo",
+  "img": true
+ },
+ {
+  "key": "dumbbell_bench_press",
+  "stage": "main",
+  "uz": "Yotib gantelni ko'krakdan itarish",
+  "ru": "Жим гантелей лёжа",
+  "videoUz": "",
+  "videoRu": "TXGSqx-MgGM",
+  "img": true
+ },
+ {
+  "key": "incline_dumbbell_press",
+  "stage": "main",
+  "uz": "Qiya skameykada gantel itarish",
+  "ru": "Жим гантелей на наклонной скамье",
+  "videoUz": "",
+  "videoRu": "drTzH4ywDDw",
+  "img": true
+ },
+ {
+  "key": "dumbbell_fly",
+  "stage": "main",
+  "uz": "Yotib gantellarni yon tomonga ochish",
+  "ru": "Разведение гантелей лёжа",
+  "videoUz": "",
+  "videoRu": "nbPovTH5lko",
+  "img": true
+ },
+ {
+  "key": "cable_crossover",
+  "stage": "main",
+  "uz": "Bloklarda qo'llarni birlashtirish",
+  "ru": "Сведение рук в кроссовере",
+  "videoUz": "",
+  "videoRu": "Cl5IDqwAxNw",
+  "img": true
+ },
+ {
+  "key": "pushups",
+  "stage": "main",
+  "uz": "Yerdan itarilish",
+  "ru": "Отжимания от пола",
+  "videoUz": "",
+  "videoRu": "vO0ItS53Jno",
+  "img": true
+ },
+ {
+  "key": "dips",
+  "stage": "main",
+  "uz": "Brusda itarilish",
+  "ru": "Отжимания на брусьях",
+  "videoUz": "",
+  "videoRu": "XSmkKGKk-IA",
+  "img": true
+ },
+ {
+  "key": "pullups",
+  "stage": "main",
+  "uz": "Turnikda tortilish",
+  "ru": "Подтягивания на турнике",
+  "videoUz": "sCbrkPfyhQ0",
+  "videoRu": "K5UVjeNCKmY",
+  "img": true
+ },
+ {
+  "key": "lat_pulldown",
+  "stage": "main",
+  "uz": "Yuqori blokni ko'krakka tortish",
+  "ru": "Тяга верхнего блока к груди",
+  "videoUz": "",
+  "videoRu": "orb24S_L2Qo",
+  "img": true
+ },
+ {
+  "key": "seated_cable_row",
+  "stage": "main",
+  "uz": "O'tirib pastki blokni tortish",
+  "ru": "Тяга нижнего блока сидя",
+  "videoUz": "",
+  "videoRu": "9job4APnoac",
+  "img": true
+ },
+ {
+  "key": "barbell_row",
+  "stage": "main",
+  "uz": "Engashib shtangani tortish",
+  "ru": "Тяга штанги в наклоне",
+  "videoUz": "",
+  "videoRu": "cB3ztFmAXnU",
+  "img": true
+ },
+ {
+  "key": "dumbbell_row",
+  "stage": "main",
+  "uz": "Bir qo'l bilan gantelni tortish",
+  "ru": "Тяга гантели одной рукой",
+  "videoUz": "",
+  "videoRu": "refoZvnKddI",
+  "img": true
+ },
+ {
+  "key": "deadlift",
+  "stage": "main",
+  "uz": "Shtangani yerdan ko'tarish (o'lik tortish)",
+  "ru": "Становая тяга",
+  "videoUz": "",
+  "videoRu": "duSnLRneftc",
+  "img": true
+ },
+ {
+  "key": "romanian_deadlift",
+  "stage": "main",
+  "uz": "Rumincha tortish",
+  "ru": "Румынская тяга",
+  "videoUz": "",
+  "videoRu": "z2SeYAR0NVo",
+  "img": true
+ },
+ {
+  "key": "superman",
+  "stage": "main",
+  "uz": "Qorin bilan yotib gavdani ko'tarish",
+  "ru": "Упражнение «супермен»",
+  "videoUz": "",
+  "videoRu": "HorsNes1uDA",
+  "img": true
+ },
+ {
+  "key": "squat",
+  "stage": "main",
+  "uz": "Shtanga bilan cho'kkalab turish",
+  "ru": "Приседания со штангой",
+  "videoUz": "",
+  "videoRu": "3F6v7KCdD0k",
+  "img": true
+ },
+ {
+  "key": "goblet_squat",
+  "stage": "main",
+  "uz": "Gantelni ko'krakda ushlab cho'kkalash",
+  "ru": "Приседания с гантелью у груди",
+  "videoUz": "",
+  "videoRu": "-uSKBIS4Zbw",
+  "img": true
+ },
+ {
+  "key": "leg_press",
+  "stage": "main",
+  "uz": "Oyoq bilan platformani itarish",
+  "ru": "Жим ногами в тренажёре",
+  "videoUz": "",
+  "videoRu": "x9bByG6xVJg",
+  "img": true
+ },
+ {
+  "key": "lunges",
+  "stage": "main",
+  "uz": "Gantel bilan oldinga qadam tashlab cho'kish",
+  "ru": "Выпады с гантелями",
+  "videoUz": "",
+  "videoRu": "vNrkKOiksCs",
+  "img": true
+ },
+ {
+  "key": "leg_extension",
+  "stage": "main",
+  "uz": "O'tirib oyoqni yozish",
+  "ru": "Разгибание ног сидя",
+  "videoUz": "",
+  "videoRu": "hXyC9CGfvo4",
+  "img": true
+ },
+ {
+  "key": "leg_curl",
+  "stage": "main",
+  "uz": "Yotib oyoqni bukish",
+  "ru": "Сгибание ног лёжа",
+  "videoUz": "",
+  "videoRu": "hSFM7VAZELM",
+  "img": true
+ },
+ {
+  "key": "calf_raise",
+  "stage": "main",
+  "uz": "Tik turib oyoq uchida ko'tarilish",
+  "ru": "Подъём на носки стоя",
+  "videoUz": "",
+  "videoRu": "zUShXqdXJbY",
+  "img": true
+ },
+ {
+  "key": "hip_thrust",
+  "stage": "main",
+  "uz": "Shtanga bilan dumbani ko'tarish",
+  "ru": "Ягодичный мост со штангой",
+  "videoUz": "",
+  "videoRu": "OGYT-ioF3nY",
+  "img": true
+ },
+ {
+  "key": "dumbbell_shoulder_press",
+  "stage": "main",
+  "uz": "O'tirib gantelni yelkadan itarish",
+  "ru": "Жим гантелей сидя",
+  "videoUz": "",
+  "videoRu": "MT0Z1J6TPKE",
+  "img": true
+ },
+ {
+  "key": "military_press",
+  "stage": "main",
+  "uz": "Tik turib shtangani yelkadan itarish",
+  "ru": "Жим штанги стоя",
+  "videoUz": "",
+  "videoRu": "0oj5pY3RQrc",
+  "img": true
+ },
+ {
+  "key": "lateral_raise",
+  "stage": "main",
+  "uz": "Gantellarni yon tomonga ko'tarish",
+  "ru": "Махи гантелями в стороны",
+  "videoUz": "",
+  "videoRu": "Q3j7XYxrJtk",
+  "img": true
+ },
+ {
+  "key": "reverse_fly",
+  "stage": "main",
+  "uz": "Engashib gantellarni yon tomonga ochish",
+  "ru": "Разведение гантелей в наклоне",
+  "videoUz": "",
+  "videoRu": "4pqiISq4w2M",
+  "img": true
+ },
+ {
+  "key": "barbell_curl",
+  "stage": "main",
+  "uz": "Shtanga bilan bilakni bukish",
+  "ru": "Подъём штанги на бицепс",
+  "videoUz": "G-sPQRiz0JA",
+  "videoRu": "ztrd2rCc1hA",
+  "img": true
+ },
+ {
+  "key": "hammer_curl",
+  "stage": "main",
+  "uz": "Bolg'a usulida gantel ko'tarish",
+  "ru": "Молотковые сгибания с гантелями",
+  "videoUz": "",
+  "videoRu": "Pd4WUV-boGA",
+  "img": true
+ },
+ {
+  "key": "triceps_pushdown",
+  "stage": "main",
+  "uz": "Blokda qo'lni pastga yozish",
+  "ru": "Разгибание рук на блоке",
+  "videoUz": "",
+  "videoRu": "Kn4h8gY7raQ",
+  "img": true
+ },
+ {
+  "key": "skullcrusher",
+  "stage": "main",
+  "uz": "Yotib shtangani peshonaga tushirish",
+  "ru": "Французский жим лёжа",
+  "videoUz": "",
+  "videoRu": "oz_ecw_Pasc",
+  "img": true
+ },
+ {
+  "key": "plank",
+  "stage": "main",
+  "uz": "Planka",
+  "ru": "Планка",
+  "videoUz": "",
+  "videoRu": "0JtBS11DGDk",
+  "img": true
+ },
+ {
+  "key": "crunches",
+  "stage": "main",
+  "uz": "Qorin uchun gavdani bukish",
+  "ru": "Скручивания на пресс",
+  "videoUz": "",
+  "videoRu": "QLVE2eGRMy4",
+  "img": true
+ },
+ {
+  "key": "hanging_leg_raise",
+  "stage": "main",
+  "uz": "Turnikda osilib oyoq ko'tarish",
+  "ru": "Подъём ног в висе",
+  "videoUz": "",
+  "videoRu": "dVKJUa2gyww",
+  "img": true
+ },
+ {
+  "key": "russian_twist",
+  "stage": "main",
+  "uz": "O'tirib gavdani yonga burish",
+  "ru": "Русские скручивания",
+  "videoUz": "",
+  "videoRu": "CRS8837Aq4I",
+  "img": true
+ },
+ {
+  "key": "mountain_climbers",
+  "stage": "main",
+  "uz": "Alpinist mashqi",
+  "ru": "Упражнение «альпинист»",
+  "videoUz": "",
+  "videoRu": "RfdqSn4Mono",
+  "img": true
+ },
+ {
+  "key": "burpees",
+  "stage": "main",
+  "uz": "Berpi",
+  "ru": "Бёрпи",
+  "videoUz": "",
+  "videoRu": "B4I59gHTYGo",
+  "img": false
+ },
+ {
+  "key": "kettlebell_swing",
+  "stage": "main",
+  "uz": "Girya silkitish",
+  "ru": "Махи гирей",
+  "videoUz": "",
+  "videoRu": "HSTreJWu6N0",
+  "img": true
+ }
+]
