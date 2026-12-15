@@ -14,6 +14,8 @@ const { workoutInstruction } = require('./bot/plan');
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const APP_URL = process.env.APP_URL;
+const { keepAwakeUrl, startKeepAwake } = require('./keep-awake');
+let keepAwake = { state: { enabled: false } };
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
@@ -309,7 +311,10 @@ const app = express();
 app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/health', (req, res) => res.json({ ok: true, ai: aiProviderName(), storage: database.kind, storageReady: database.isReady() }));
+app.get('/health', (req, res) => res.json({
+  ok: true, ai: aiProviderName(), storage: database.kind, storageReady: database.isReady(),
+  keepAwake: keepAwake.state.enabled ? { lastOkAt: keepAwake.state.lastOkAt, lastError: keepAwake.state.lastError } : false,
+}));
 
 app.get('/api/profile', (req, res) => {
   const key = resolveUserKey(req);
@@ -716,6 +721,7 @@ database.init()
   .then(() => {
     app.listen(PORT, () => {
       console.log(`Forma server ${PORT}-portda ishga tushdi.`);
+      keepAwake = startKeepAwake({ url: keepAwakeUrl() });
     });
   });
 

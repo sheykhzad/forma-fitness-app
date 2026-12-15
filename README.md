@@ -88,6 +88,7 @@ git push -u origin main
    - `OPENAI_MODEL` = `gpt-4o-mini` (yoki boshqa model nomi)
    - `APP_URL` = hozircha bo'sh qoldiring — keyingi qadamda to'ldiramiz
    - `DATABASE_URL` = Neon (neon.tech) bepul Postgres bazasining ulanish manzili — profil, rejalar, hisobotlar va eslatmalar yangilanishdan keyin ham saqlanib qoladi
+   - Render'da server o'zini har 10 daqiqada `/health` orqali uyg'oq ushlaydi (o'chirish: `KEEP_AWAKE=0`)
 6. **Create Web Service** tugmasini bosing. Render avtomatik build va deploy qila boshlaydi (bir necha daqiqa vaqt oladi).
 
 ### 5-qadam — APP_URL'ni to'ldirish
