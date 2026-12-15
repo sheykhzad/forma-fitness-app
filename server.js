@@ -36,6 +36,7 @@ const SERVER_MSG = {
     noUser: 'Foydalanuvchi aniqlanmadi',
     needText: 'Xabar matni kerak',
     chatError: "Murabbiy bilan bog'lanishda xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
+    busy: "Murabbiy hozir juda band (Google serverlari yuklangan). 1–2 daqiqadan so'ng qayta urinib ko'ring.",
     demo: "Namuna rejimi: serverga sun'iy intellekt kaliti ulanmagan. Hosting sozlamalariga GEMINI_API_KEY (bepul) yoki OPENAI_API_KEY kiritilishi kerak.",
     empty: "Murabbiy javob tayyorlay olmadi. Birozdan so'ng qayta urinib ko'ring.",
     noPlan: "Tarjima qilinadigan reja topilmadi",
@@ -44,6 +45,7 @@ const SERVER_MSG = {
     noUser: 'Пользователь не определён',
     needText: 'Нужен текст сообщения',
     chatError: 'Не удалось связаться с тренером. Попробуйте ещё раз чуть позже.',
+    busy: 'Тренер сейчас перегружен (серверы Google заняты). Попробуйте через 1–2 минуты.',
     demo: 'Пробный режим: к серверу не подключён ключ искусственного интеллекта. В настройках хостинга нужно указать GEMINI_API_KEY (бесплатно) или OPENAI_API_KEY.',
     empty: 'Тренер не смог подготовить ответ. Попробуйте ещё раз чуть позже.',
     noPlan: 'План для перевода не найден',
@@ -251,10 +253,13 @@ async function callGemini(messages, systemPrompt) {
   });
   const RETRYABLE = new Set([429, 500, 502, 503, 504]);
   const models = [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS];
+  const missing = new Set();
   let lastErr;
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt) await new Promise((r) => setTimeout(r, 1500));
+  // Google serverlari band bo'lganda 3 aylana: har aylanada barcha modellar, oralig'ida kutish.
+  for (let round = 0; round < 3; round++) {
+    if (round) await new Promise((r) => setTimeout(r, round * 4000));
+    for (const model of models) {
+      if (missing.has(model)) continue;
       let response;
       try {
         response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -265,6 +270,7 @@ async function callGemini(messages, systemPrompt) {
         });
       } catch (err) {
         lastErr = new Error(`Gemini (${model}) bilan aloqa uzildi: ${err.message}`);
+        lastErr.busy = true;
         continue;
       }
       if (response.ok) {
@@ -276,8 +282,10 @@ async function callGemini(messages, systemPrompt) {
       }
       const errText = await response.text();
       lastErr = new Error(`Gemini (${model}) javobi xato: ${response.status} ${errText.slice(0, 300)}`);
-      if (response.status === 404) break; // bunday model yo'q — keyingisiga o'tamiz
+      if (response.status === 404) { missing.add(model); continue; } // bunday model yo'q
       if (!RETRYABLE.has(response.status)) throw lastErr; // kalit yoki so'rov xatosi — qayta urinish foydasiz
+      lastErr.busy = true;
+      console.warn(`Gemini (${model}) band: ${response.status}`);
     }
   }
   throw lastErr;
@@ -547,7 +555,8 @@ app.post('/api/coach/chat', async (req, res) => {
 
     res.json({ reply });
   } catch (err) {
-    console.error('Coach chat xatosi:', err);
+    console.error('Coach chat xatosi:', err.message);
+    if (err.busy) return res.status(503).json({ error: msg(req, 'busy') });
     res.status(500).json({ error: msg(req, 'chatError') });
   }
 });
