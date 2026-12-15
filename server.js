@@ -8,6 +8,7 @@ const TelegramBot = require('node-telegram-bot-api');
 const { FIT_COACH_SYSTEM_PROMPT } = require('./coach-prompt');
 const { createFlow, BOT_COMMANDS } = require('./bot/flow');
 const { createFileStore } = require('./bot/store');
+const { workoutInstruction } = require('./bot/plan');
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -17,6 +18,8 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const REPORT_DELAY_MINUTES = Number(process.env.REPORT_DELAY_MINUTES) || 120;
+// 'app' — bot ilovani ochadi (standart); 'chat' — hamma narsa bot yozishmasida.
+const BOT_MODE = process.env.BOT_MODE === 'chat' ? 'chat' : 'app';
 
 let EXERCISE_CATALOG = [];
 try {
@@ -320,7 +323,7 @@ app.post('/api/workout/today', (req, res) => {
     lang: req.body.lang === 'ru' ? 'ru' : 'uz',
     id: crypto.randomBytes(5).toString('hex'),
     createdAt: new Date(now).toISOString(),
-    remindAt: new Date(now + REPORT_DELAY_MINUTES * 60000).toISOString(),
+    remindAt: new Date(now + Math.max(REPORT_DELAY_MINUTES, (Number(req.body.brief && req.body.brief.time) || 0) + 15) * 60000).toISOString(),
     reminded: false,
     reportedAt: null,
   };
@@ -478,7 +481,7 @@ const LANGUAGE_DIRECTIVE = {
 
 app.post('/api/coach/chat', async (req, res) => {
   try {
-    const { message, profile, history, kind } = req.body;
+    const { message, profile, history, kind, minutes } = req.body;
     const lang = reqLang(req);
     if (!message || typeof message !== 'string') {
       return res.status(400).json({ error: msg(req, 'needText') });
@@ -506,7 +509,10 @@ app.post('/api/coach/chat', async (req, res) => {
         messages.push({ role: turn.role, content: turn.content });
       }
     }
-    if (kind === 'workout') messages.push({ role: 'system', content: workoutFormatInstruction(lang) });
+    if (kind === 'workout') {
+      const mins = Math.min(Math.max(Number(minutes) || 120, 30), 180);
+      messages.push({ role: 'system', content: lang === 'uz' ? workoutInstruction(mins, EXERCISE_CATALOG) : workoutFormatInstruction(lang) });
+    }
     messages.push({ role: 'system', content: languageDirective });
     messages.push({ role: 'user', content: message });
 
@@ -576,9 +582,26 @@ if (BOT_TOKEN) {
     reportDelayMin: REPORT_DELAY_MINUTES,
   });
 
-  bot.on('message', (msg) => { flow.onMessage(msg); });
+  if (BOT_MODE === 'chat') {
+    // To'liq chat ko'rinishi: hamma narsa bot yozishmasida.
+    bot.on('message', (msg) => { flow.onMessage(msg); });
+    bot.setMyCommands(BOT_COMMANDS).catch((err) => console.error('Buyruqlar ro\'yxati o\'rnatilmadi:', err.message));
+  } else {
+    // Ilova rejimi (standart): bot faqat ilovani ochish tugmasini beradi.
+    bot.setMyCommands([]).catch(() => {});
+    bot.on('message', (msg) => {
+      if (!msg.chat || msg.chat.type !== 'private') return;
+      const first = msg.text && msg.text.startsWith('/start');
+      const text = first
+        ? "Assalomu alaykum! 👋 Men <b>Forma</b> — shaxsiy fitnes murabbiyingizman.\n\nPastdagi tugmani bosib ilovani oching."
+        : 'Barcha bo\'limlar ilovada — pastdagi tugmani bosing 👇';
+      const opts = { parse_mode: 'HTML' };
+      if (APP_URL) opts.reply_markup = { inline_keyboard: [[{ text: '💪 Formani ochish', web_app: { url: APP_URL } }]] };
+      bot.sendMessage(msg.chat.id, text, opts).catch((err) => console.error('Xabar yuborilmadi:', err.message));
+    });
+  }
+  // Mashg'ulotdan keyingi "bajardingizmi?" tugmalari ikkala rejimda ham ishlaydi.
   bot.on('callback_query', (q) => { flow.onCallback(q); });
-  bot.setMyCommands(BOT_COMMANDS).catch((err) => console.error('Buyruqlar ro\'yxati o\'rnatilmadi:', err.message));
 
   if (usePolling) {
     bot.deleteWebHook().catch(() => {}).finally(() => bot.startPolling());

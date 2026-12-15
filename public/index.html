@@ -285,10 +285,10 @@
 
       <label data-i18n="labelTime"></label>
       <select id="briefTime">
-        <option value="45" data-i18n="time45"></option>
-        <option value="60" selected data-i18n="time60"></option>
+        <option value="60" data-i18n="time60"></option>
         <option value="90" data-i18n="time90"></option>
-        <option value="120" data-i18n="time120"></option>
+        <option value="120" selected data-i18n="time120"></option>
+        <option value="150" data-i18n="time150"></option>
       </select>
 
       <label data-i18n="labelPain"></label>
@@ -605,7 +605,8 @@ const translations = {
     time45: "45 daqiqa",
     time60: "60 daqiqa",
     time90: "90 daqiqa",
-    time120: "2 soat",
+    time120: "2 soat (o'rtacha me'yor)",
+    time150: "2,5 soat",
     labelPain: "Og'riq yoki noqulaylik bormi?",
     placeholderPain: "masalan: yo'q / tizza biroz og'riydi",
     btnGetWorkout: "Mashg'ulotni olish",
@@ -776,7 +777,8 @@ const translations = {
     time45: "45 минут",
     time60: "60 минут",
     time90: "90 минут",
-    time120: "2 часа",
+    time120: "2 часа (средняя норма)",
+    time150: "2,5 часа",
     labelPain: "Есть ли боль или дискомфорт?",
     placeholderPain: "например: нет / колено немного болит",
     btnGetWorkout: "Получить тренировку",
@@ -1281,7 +1283,7 @@ document.getElementById('briefEnergy').addEventListener('input', (e) => {
   document.getElementById('energyVal').textContent = e.target.value;
 });
 
-async function sendCoachMessage(text, { silent, kind } = {}) {
+async function sendCoachMessage(text, { silent, kind, minutes } = {}) {
   const chat = Store.getChat();
   if (!silent) {
     chat.push({ role: 'user', content: text });
@@ -1294,6 +1296,7 @@ async function sendCoachMessage(text, { silent, kind } = {}) {
     history: chat.slice(-12),
     lang: currentLang,
     kind: kind || 'chat',
+    minutes: minutes || undefined,
   };
   const data = await api('/api/coach/chat', 'POST', body);
   chat.push({ role: 'assistant', content: data.reply });
@@ -1335,7 +1338,7 @@ document.getElementById('chatInput').addEventListener('keydown', (e) => {
 });
 
 const GOAL_LABEL_KEY = { muscle: 'goalMuscle', strength: 'goalStrength', fatloss: 'goalFatloss', recomp: 'goalRecomp', mixed: 'goalMixed', health: 'goalHealth' };
-const TIME_LABEL_KEY = { '45': 'time45', '60': 'time60', '90': 'time90', '120': 'time120' };
+const TIME_LABEL_KEY = { '45': 'time45', '60': 'time60', '90': 'time90', '120': 'time120', '150': 'time150' };
 
 document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   const goalCode = document.getElementById('briefGoal').value;
@@ -1356,7 +1359,7 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = t('btnPreparing');
   try {
-    const reply = await sendCoachMessage(briefText, { silent: true, kind: 'workout' });
+    const reply = await sendCoachMessage(briefText, { silent: true, kind: 'workout', minutes: Number(timeCode) });
     const plan = { brief, text: reply, exercises: extractExercises(reply), lang: currentLang };
     currentPlan = await Store.setTodayPlan(plan);
     document.getElementById('planText').innerHTML = renderWorkoutPlan(reply);
