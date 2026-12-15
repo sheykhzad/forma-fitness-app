@@ -1,0 +1,79 @@
+[
+  {
+    "key": "protein", "level": "beginner",
+    "uz": "Oqsil kukuni (zardob oqsili)", "ru": "Сывороточный протеин",
+    "whenUz": "mashg'ulotdan keyin yoki ovqat o'rnida",
+    "doseUz": "20–40 g (1–1,5 o'lchov qoshiq)",
+    "infoUz": "Kunlik oqsil me'yoringizni ovqatdan to'play olmasangiz qulay yordamchi. Ovqatdan yetarli oqsil olsangiz shart emas."
+  },
+  {
+    "key": "creatine", "level": "beginner",
+    "uz": "Kreatin monogidrat", "ru": "Креатин моногидрат",
+    "whenUz": "har kuni, vaqti muhim emas",
+    "doseUz": "3–5 g kuniga",
+    "infoUz": "Eng ko'p o'rganilgan qo'shimcha: kuch va mushak hajmini oshirishga yordam beradi. Kuniga ko'proq suv iching. Buyrak kasalligi bo'lsa — faqat shifokor ruxsati bilan."
+  },
+  {
+    "key": "vitamin_d", "level": "beginner",
+    "uz": "D vitamini", "ru": "Витамин D",
+    "whenUz": "ertalab, ovqat bilan",
+    "doseUz": "tahlilga qarab, odatda 1000–2000 XB kuniga",
+    "infoUz": "Qishda va quyosh kam bo'lganda ko'pincha yetishmaydi. Avval qondagi miqdorini tekshirib olgan ma'qul."
+  },
+  {
+    "key": "omega3", "level": "beginner",
+    "uz": "Omega-3 (baliq yog'i)", "ru": "Омега-3",
+    "whenUz": "ovqat bilan",
+    "doseUz": "1–2 g kuniga (EPA va DHA birgalikda)",
+    "infoUz": "Haftada 2 marta yog'li baliq yemasangiz foydali. Qon suyultiruvchi dori ichsangiz — shifokor bilan maslahatlashing."
+  },
+  {
+    "key": "electrolytes", "level": "beginner",
+    "uz": "Elektrolitlar (tuz, kaliy, magniy)", "ru": "Электролиты",
+    "whenUz": "mashg'ulot davomida",
+    "doseUz": "yorliqdagi ko'rsatma bo'yicha",
+    "infoUz": "Issiqda, uzoq mashg'ulotda va ko'p terlaganda suv bilan birga. Oddiy kunlarda toza suv yetarli."
+  },
+  {
+    "key": "caffeine", "level": "intermediate",
+    "uz": "Kofein (qahva yoki tabletka)", "ru": "Кофеин",
+    "whenUz": "mashg'ulotdan 30–60 daqiqa oldin",
+    "doseUz": "tana vaznining har kg ga 3 mg gacha (70 kg — taxminan 200 mg, 2 piyola qahva)",
+    "infoUz": "Kuch va diqqatni biroz oshiradi. Kechki mashg'ulotdan oldin ichsangiz uyquni buzadi. Yurak tez urishi yoki qon bosimi baland bo'lsa ichmang."
+  },
+  {
+    "key": "magnesium", "level": "intermediate",
+    "uz": "Magniy", "ru": "Магний",
+    "whenUz": "kechqurun",
+    "doseUz": "200–400 mg kuniga",
+    "infoUz": "Uyqu va mushak tiklanishiga yordam berishi mumkin. Ko'p ichilsa ich ketishi mumkin."
+  },
+  {
+    "key": "bcaa", "level": "intermediate",
+    "uz": "BCAA (aminokislotalar)", "ru": "BCAA",
+    "whenUz": "mashg'ulot davomida",
+    "doseUz": "5–10 g",
+    "infoUz": "Kunlik oqsil yetarli bo'lsa, foydasi juda kam. Pulni oqsil kukuni yoki oddiy ovqatga sarflagan ma'qulroq."
+  },
+  {
+    "key": "beta_alanine", "level": "advanced",
+    "uz": "Beta-alanin", "ru": "Бета-аланин",
+    "whenUz": "har kuni, bir necha qismga bo'lib",
+    "doseUz": "3–6 g kuniga",
+    "infoUz": "Ko'p takrorli og'ir to'plamlarda chidamlilikka yordam beradi. Teridagi chimchilash hissi zararsiz."
+  },
+  {
+    "key": "citrulline", "level": "advanced",
+    "uz": "Sitrullin malat", "ru": "Цитруллин малат",
+    "whenUz": "mashg'ulotdan 40–60 daqiqa oldin",
+    "doseUz": "6–8 g",
+    "infoUz": "Qon oqimi va ko'p takrorli to'plamlarda chidamlilikka biroz yordam berishi mumkin."
+  },
+  {
+    "key": "preworkout", "level": "advanced",
+    "uz": "Mashg'ulot oldi aralashmasi", "ru": "Предтренировочный комплекс",
+    "whenUz": "mashg'ulotdan 20–30 daqiqa oldin",
+    "doseUz": "yorliqdagi dozaning yarmidan boshlang",
+    "infoUz": "Tarkibida kofein ko'p bo'ladi — qahva bilan birga ichmang. Yurak muammosi yoki uyqusizlik bo'lsa ichmang."
+  }
+]

@@ -210,7 +210,29 @@
   .feeling-row { display: flex; gap: 6px; }
   .feeling-row button { flex: 1; background: var(--card-2); font-size: 20px; padding: 8px 0; border: 2px solid transparent; }
   .feeling-row button.on { border-color: var(--accent); background: rgba(74,222,128,0.12); }
-  .brief-hint { background: rgba(34,197,94,.1); border-left: 3px solid #22c55e; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 6px 0 4px; }
+  .supp-box { margin-top: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+.supp-head { display: flex; align-items: center; gap: 8px; padding: 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.supp-head .supp-sub { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.supp-head .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
+.supp-box.open .chev { transform: rotate(180deg); }
+.supp-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+.supp-tag { background: rgba(34,197,94,.14); color: #86efac; border-radius: 999px; padding: 4px 10px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.supp-tag button { background: none; border: 0; color: inherit; padding: 0; font-size: 13px; cursor: pointer; }
+.supp-body { padding: 0 12px 12px; }
+.supp-level { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.supp-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.supp-row .rep-box { flex: 0 0 auto; cursor: pointer; }
+.supp-row.picked .rep-box { background: #22c55e; border-color: #22c55e; color: #052e16; }
+.supp-row .supp-name { font-size: 14px; cursor: pointer; flex: 1; }
+.supp-row .supp-when { font-size: 12px; color: var(--muted); }
+.supp-row .supp-i { background: none; border: 0; font-size: 16px; cursor: pointer; padding: 4px; }
+.supp-info { font-size: 12.5px; line-height: 1.45; background: rgba(255,255,255,.04); border-radius: 8px; padding: 8px 10px; margin: 0 0 6px 34px; }
+.supp-more { background: none; border: 0; color: #86efac; font-size: 13px; padding: 8px 0; cursor: pointer; }
+.supp-custom { display: flex; gap: 6px; margin-top: 8px; }
+.supp-custom input { flex: 1; margin: 0; }
+.supp-custom button { width: auto; margin: 0; padding: 0 14px; }
+.supp-warn { font-size: 12px; color: #fcd34d; margin-top: 8px; line-height: 1.4; }
+.brief-hint { background: rgba(34,197,94,.1); border-left: 3px solid #22c55e; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 6px 0 4px; }
 .report-feedback {
     background: var(--card-2); border-radius: 12px; padding: 12px; margin-top: 12px;
     font-size: 13px; line-height: 1.5;
@@ -303,6 +325,8 @@
       <label data-i18n="labelPain"></label>
       <input id="briefPain" data-i18n-ph="placeholderPain" />
 
+      <div class="supp-box" id="suppBefore"></div>
+
       <button class="btn-primary" style="margin-top:14px" id="getWorkoutBtn" data-i18n="btnGetWorkout"></button>
     </div>
 
@@ -337,6 +361,8 @@
         <button type="button" data-v="4">🙂</button>
         <button type="button" data-v="5">💪</button>
       </div>
+
+      <div class="supp-box" id="suppAfter"></div>
 
       <label data-i18n="reportNoteLabel"></label>
       <textarea id="reportNote" data-i18n-ph="placeholderReportNote"></textarea>
@@ -636,6 +662,21 @@ const translations = {
     reportExDone: "mashq bajarildi",
     reportExtrasCount: "qo'shimcha mashq",
     coachSays: "Murabbiy fikri",
+    suppTitleBefore: "💊 Qo'shimchalar (ixtiyoriy)",
+    suppSubBefore: "Bugun yoki mashg'ulotdan oldin nima ichdingiz / ichasiz?",
+    suppTitleAfter: "💊 Mashg'ulotdan keyin qo'shimcha ichdingizmi?",
+    suppSubAfter: "Belgilang — murabbiy fikrini shunga qarab beradi",
+    suppLevel: "Darajangiz: {level} — sizga mos ro'yxat",
+    suppShowAll: "Barcha darajalar uchun ro'yxatni ko'rish",
+    suppShowLess: "Faqat mening darajamni ko'rsatish",
+    suppDose: "Miqdori",
+    suppWhen: "Qachon",
+    suppCustomPh: "Boshqa qo'shimcha (masalan: glutamin 5 g)",
+    suppAdd: "Qo'shish",
+    suppMinor: "18 yoshgacha qo'shimchalar tavsiya etilmaydi — oqsil va energiyani oddiy ovqatdan oling. Ichayotgan bo'lsangiz, pastga qo'lda yozing.",
+    suppDisclaimer: "Bu tibbiy maslahat emas. Surunkali kasallik, homiladorlik yoki doimiy dori ichsangiz — shifokor bilan maslahatlashing.",
+    suppLevelAll: "barcha darajalar",
+    reportSuppLine: "Qo'shimchalar",
     reportTitleOld: "Kechagi mashg'ulot hisoboti",
     reportTitleDaysAgo: "{n} kun oldingi mashg'ulot hisoboti",
     reportSubtitleOld: "Avval natijani belgilang — shundan keyin darhol bugungi mashg'ulotni olasiz.",
@@ -820,6 +861,21 @@ const translations = {
     reportExDone: "упражнений выполнено",
     reportExtrasCount: "доп. упражнений",
     coachSays: "Мнение тренера",
+    suppTitleBefore: "💊 Добавки (необязательно)",
+    suppSubBefore: "Что вы приняли сегодня или примете перед тренировкой?",
+    suppTitleAfter: "💊 Принимали добавки после тренировки?",
+    suppSubAfter: "Отметьте — тренер учтёт это в отзыве",
+    suppLevel: "Ваш уровень: {level} — подходящий список",
+    suppShowAll: "Показать список для всех уровней",
+    suppShowLess: "Показать только мой уровень",
+    suppDose: "Дозировка",
+    suppWhen: "Когда",
+    suppCustomPh: "Другая добавка (например: глютамин 5 г)",
+    suppAdd: "Добавить",
+    suppMinor: "До 18 лет добавки не рекомендуются — получайте белок и энергию из обычной еды. Если принимаете, впишите вручную ниже.",
+    suppDisclaimer: "Это не медицинская рекомендация. При хронических заболеваниях, беременности или постоянном приёме лекарств посоветуйтесь с врачом.",
+    suppLevelAll: "все уровни",
+    reportSuppLine: "Добавки",
     reportTitleOld: "Отчёт о вчерашней тренировке",
     reportTitleDaysAgo: "Отчёт о тренировке {n} дн. назад",
     reportSubtitleOld: "Сначала отметьте результат — сразу после этого получите сегодняшнюю тренировку.",
@@ -965,6 +1021,7 @@ function applyLanguage(lang) {
   document.getElementById('langUz').classList.toggle('active', lang === 'uz');
   document.getElementById('langRu').classList.toggle('active', lang === 'ru');
   document.getElementById('modeBadge').textContent = isTelegram ? t('modeTelegram') : t('modeWeb');
+  if (typeof renderSupp === 'function') { renderSupp('suppBefore'); renderSupp('suppAfter'); }
   refreshReportUI();
   showPlan();
   renderChat(Store.getChat());
@@ -1067,6 +1124,111 @@ function inlineFormat(str) {
 }
 
 let CATALOG = {};
+let SUPPS = [];
+async function loadSupplements() {
+  try { SUPPS = await (await fetch('/supplements.json')).json(); } catch { SUPPS = []; }
+}
+
+// ===== Qo'shimchalar (sport ozuqa qo'shimchalari) =====
+const LEVEL_ORDER = { beginner: 0, intermediate: 1, advanced: 2 };
+const LEVEL_LABEL_KEY = { beginner: 'expBeginner', intermediate: 'expIntermediate', advanced: 'expAdvanced' };
+const suppCtx = { level: 'beginner', age: null };
+const suppState = {
+  suppBefore: { picked: new Set(), custom: [], open: false, all: false, info: new Set(), storeKey: 'forma_supps_before' },
+  suppAfter: { picked: new Set(), custom: [], open: false, all: false, info: new Set(), storeKey: 'forma_supps_after' },
+};
+
+function setSuppProfile(p) {
+  if (!p) return;
+  suppCtx.level = LEVEL_ORDER[p.experience] !== undefined ? p.experience : 'beginner';
+  suppCtx.age = Number(p.age) || null;
+  renderSupp('suppBefore'); renderSupp('suppAfter');
+}
+
+function suppName(item) { return currentLang === 'ru' ? (item.ru || item.uz) : item.uz; }
+
+// Oxirgi tanlov eslab qolinadi — har safar qaytadan belgilash shart emas.
+function loadSuppDefaults(id) {
+  const st = suppState[id];
+  const saved = lsGet(st.storeKey, null);
+  st.picked = new Set(saved && Array.isArray(saved.keys) ? saved.keys : []);
+  st.custom = saved && Array.isArray(saved.custom) ? saved.custom.slice(0, 10) : [];
+  st.open = false; st.info = new Set();
+  renderSupp(id);
+}
+function saveSuppDefaults(id) {
+  const st = suppState[id];
+  lsSet(st.storeKey, { keys: [...st.picked], custom: st.custom });
+}
+
+function suppPickedNames(id) {
+  const st = suppState[id];
+  return [...SUPPS.filter((x) => st.picked.has(x.key)).map(suppName), ...st.custom];
+}
+
+function renderSupp(id) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  const st = suppState[id];
+  const before = id === 'suppBefore';
+  const names = suppPickedNames(id);
+  const minor = suppCtx.age && suppCtx.age < 18;
+  let html = `<div class="supp-head" data-act="open"><div>${t(before ? 'suppTitleBefore' : 'suppTitleAfter')}${names.length ? ` (${names.length})` : ''}<span class="supp-sub">${t(before ? 'suppSubBefore' : 'suppSubAfter')}</span></div><span class="chev">▾</span></div>`;
+  if (names.length) {
+    html += `<div class="supp-tags">${SUPPS.filter((x) => st.picked.has(x.key)).map((x) => `<span class="supp-tag">${escapeHtml(suppName(x))}<button type="button" data-act="pick" data-k="${x.key}">✕</button></span>`).join('')}${st.custom.map((c, i) => `<span class="supp-tag">${escapeHtml(c)}<button type="button" data-act="rmc" data-i="${i}">✕</button></span>`).join('')}</div>`;
+  }
+  if (st.open) {
+    html += '<div class="supp-body">';
+    if (minor) {
+      html += `<div class="supp-warn">⚠️ ${t('suppMinor')}</div>`;
+    } else {
+      const lvl = LEVEL_ORDER[suppCtx.level] ?? 0;
+      const list = SUPPS.filter((x) => st.all || (LEVEL_ORDER[x.level] ?? 0) <= lvl);
+      html += `<p class="supp-level">${st.all ? t('suppLevel').replace('{level}', t('suppLevelAll')) : t('suppLevel').replace('{level}', t(LEVEL_LABEL_KEY[suppCtx.level]))}</p>`;
+      html += list.map((x) => {
+        const on = st.picked.has(x.key);
+        const info = st.info.has(x.key)
+          ? `<div class="supp-info"><b>${t('suppWhen')}:</b> ${escapeHtml(x.whenUz)}<br><b>${t('suppDose')}:</b> ${escapeHtml(x.doseUz)}<br>${escapeHtml(x.infoUz)}</div>` : '';
+        return `<div class="supp-row ${on ? 'picked' : ''}"><div class="rep-box" data-act="pick" data-k="${x.key}">${on ? '✓' : ''}</div><div class="supp-name" data-act="pick" data-k="${x.key}">${escapeHtml(suppName(x))}<div class="supp-when">⏰ ${escapeHtml(x.whenUz)}</div></div><button type="button" class="supp-i" data-act="info" data-k="${x.key}">ℹ️</button></div>${info}`;
+      }).join('');
+      const hasMore = SUPPS.some((x) => (LEVEL_ORDER[x.level] ?? 0) > lvl);
+      if (hasMore || st.all) html += `<button type="button" class="supp-more" data-act="all">${t(st.all ? 'suppShowLess' : 'suppShowAll')}</button>`;
+    }
+    html += `<div class="supp-custom"><input id="${id}Custom" maxlength="60" placeholder="${escAttr(t('suppCustomPh'))}" /><button type="button" class="btn-secondary btn-sm" data-act="add">${t('suppAdd')}</button></div>`;
+    html += `<div class="supp-warn">ℹ️ ${t('suppDisclaimer')}</div></div>`;
+  }
+  box.classList.toggle('open', st.open);
+  box.innerHTML = html;
+}
+
+function onSuppClick(e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const id = e.currentTarget.id;
+  const st = suppState[id];
+  const act = el.dataset.act;
+  if (act === 'open') st.open = !st.open;
+  else if (act === 'pick') { const k = el.dataset.k; st.picked.has(k) ? st.picked.delete(k) : st.picked.add(k); }
+  else if (act === 'info') { const k = el.dataset.k; st.info.has(k) ? st.info.delete(k) : st.info.add(k); }
+  else if (act === 'all') st.all = !st.all;
+  else if (act === 'rmc') st.custom.splice(Number(el.dataset.i), 1);
+  else if (act === 'add') {
+    const input = document.getElementById(id + 'Custom');
+    const v = input.value.trim().slice(0, 60);
+    if (v && st.custom.length < 10 && !st.custom.includes(v)) st.custom.push(v);
+  } else return;
+  renderSupp(id);
+  if (act === 'add') document.getElementById(id + 'Custom').focus();
+}
+
+['suppBefore', 'suppAfter'].forEach((id) => {
+  const box = document.getElementById(id);
+  box.addEventListener('click', onSuppClick);
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === id + 'Custom') { e.preventDefault(); box.querySelector('[data-act="add"]').click(); }
+  });
+});
+
 async function loadCatalog() {
   try {
     const list = await (await fetch('/exercise-catalog.json')).json();
@@ -1285,6 +1447,7 @@ async function finishOnboarding() {
 
 function fillProfileForm(p) {
   if (!p) return;
+  setSuppProfile(p);
   document.getElementById('pName').value = p.name || '';
   document.getElementById('pGender').value = p.gender || 'male';
   document.getElementById('pAge').value = p.age || '';
@@ -1309,6 +1472,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
     activity: document.getElementById('pActivity').value,
   };
   await Store.setProfile(profile);
+  setSuppProfile(profile);
   await refreshNutrition();
   alert(t('profileSaved'));
 });
@@ -1383,13 +1547,18 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   const timeCode = document.getElementById('briefTime').value;
   const pain = document.getElementById('briefPain').value || t('none');
 
-  const brief = { goal: goalCode, muscleGroup, energy, sleep, lastWorkout, time: timeCode, pain };
+  const supplements = suppPickedNames('suppBefore');
+  const brief = { goal: goalCode, muscleGroup, energy, sleep, lastWorkout, time: timeCode, pain, supplements };
 
   const briefText = currentLang === 'ru'
     ? `Сегодняшние данные: цель=${t(GOAL_LABEL_KEY[goalCode])}, желаемая группа мышц=${muscleGroup}, энергия=${energy}/10, сон=${sleep} часов, последняя тренировка=${lastWorkout}, время сегодня=${t(TIME_LABEL_KEY[timeCode])}, боль/дискомфорт=${pain}. Составь полный план тренировки на сегодня: сначала разминка, затем подготовка плеч и суставов, затем первое основное упражнение с лёгким весом для отработки техники, после этого основная часть (подходы, повторения, вес, отдых, техника, как увеличивать нагрузку) и в конце растяжка. Всё только на русском языке.`
     : `Bugungi ma'lumotlar: maqsad=${t(GOAL_LABEL_KEY[goalCode])}, istalgan mushak guruhi=${muscleGroup}, energiya=${energy}/10, uyqu=${sleep} soat, oxirgi mashg'ulot=${lastWorkout}, bugungi vaqt=${t(TIME_LABEL_KEY[timeCode])}, og'riq/noqulaylik=${pain}. Bugungi to'liq mashg'ulot rejasini tuzing: avval qizib olish, keyin yelka va bo'g'imlarni tayyorlovchi kichik mashqlar, keyin birinchi asosiy mashqni yengil vazn bilan texnikani his qilish uchun bajarish, so'ng asosiy qism (to'plam, takror, vazn, dam olish, texnika, yuklamani qanday oshirish) va oxirida cho'zilish. Hammasi faqat o'zbek tilida.`;
 
-  const fullBriefText = briefText + coachHistoryBlock();
+  const suppText = !supplements.length ? '' : currentLang === 'ru'
+    ? `\nДобавки (сегодня / перед тренировкой): ${supplements.join(', ')}. Учитывай их (например, если принят кофеин — напомни про сон и пульс), не советуй лишних добавок.`
+    : `\nQo'shimchalar (bugun / mashg'ulotdan oldin): ${supplements.join(', ')}. Ularni hisobga oling (masalan, kofein ichgan bo'lsa — uyqu va yurak urishini eslating), ortiqcha qo'shimcha tavsiya qilmang.`;
+  const fullBriefText = briefText + suppText + coachHistoryBlock();
+  saveSuppDefaults('suppBefore');
 
   const btn = document.getElementById('getWorkoutBtn');
   btn.disabled = true;
@@ -1434,8 +1603,9 @@ function relDay(iso) {
 
 function reportFocus(r) {
   if (r.focus && r.focus !== t('aiChooses')) return r.focus;
-  const done = (r.exercises || []).filter((e) => e.done).map((e) => e.name);
-  return (done.length ? done : (r.exercises || []).map((e) => e.name)).slice(0, 3).join(', ');
+  const clean = (list) => [...new Set(list.map((e) => e.name.replace(/ — .*$/, '')).filter((n) => !/^(Qizib olish|Разминка)/i.test(n)))];
+  const done = clean((r.exercises || []).filter((e) => e.done));
+  return (done.length ? done : clean(r.exercises || [])).slice(0, 3).join(', ');
 }
 
 function lastWorkoutLine(r) {
@@ -1468,7 +1638,9 @@ function coachHistoryBlock() {
     const parts = [lastWorkoutLine(r)];
     if (missed.length && r.status !== 'skipped') parts.push((ru ? 'не выполнено: ' : 'bajarilmagan: ') + missed.join(', '));
     if (actual.length) parts.push((ru ? 'фактически: ' : 'haqiqiy natija: ') + actual.join('; '));
-    if (extras.length) parts.push((ru ? 'дополнительно: ' : "qo'shimcha: ") + extras.join(', '));
+    if (extras.length) parts.push((ru ? 'дополнительно: ' : "qo'shimcha mashqlar: ") + extras.join(', '));
+    const supps = [...(r.suppBefore || []), ...(r.suppAfter || [])];
+    if (supps.length) parts.push((ru ? 'добавки: ' : "qo'shimchalar: ") + supps.join(', '));
     if (r.note) parts.push((ru ? 'заметка: ' : 'izoh: ') + r.note);
     return '- ' + parts.join('; ');
   }).join('\n');
@@ -1642,6 +1814,7 @@ function resetReportDraft() {
   };
   const note = document.getElementById('reportNote');
   if (note) note.value = '';
+  if (typeof loadSuppDefaults === 'function' && SUPPS.length) loadSuppDefaults('suppAfter');
 }
 
 function escAttr(v) { return escapeHtml(String(v ?? '')).replace(/"/g, '&quot;'); }
@@ -1736,10 +1909,13 @@ async function submitReport(forcedStatus) {
       feeling: reportDraft.feeling,
       note: document.getElementById('reportNote').value,
       focus: currentPlan && currentPlan.brief ? currentPlan.brief.muscleGroup : '',
+      suppBefore: currentPlan && currentPlan.brief && Array.isArray(currentPlan.brief.supplements) ? currentPlan.brief.supplements : [],
+      suppAfter: suppPickedNames('suppAfter'),
       planCreatedAt: currentPlan ? currentPlan.createdAt : null,
       lang: currentLang,
       profile: await Store.getProfile(),
     });
+    saveSuppDefaults('suppAfter');
     const wasOld = isOldPlan(currentPlan);
     if (currentPlan) currentPlan.reportedAt = report.createdAt;
     reportsCache.push(report);
@@ -1785,6 +1961,8 @@ function showReportDone(report) {
   const extras = (report.extras || []).length;
   let html = `<div class="list-item"><span>${statusLabel(report.status)}</span><span>${done}/${total} ${t('reportExDone')}</span></div>`;
   if (extras) html += `<div class="list-item"><span>➕ ${extras} ${t('reportExtrasCount')}</span><span>${report.extras.map((e) => escapeHtml(e.name)).join(', ')}</span></div>`;
+  const supps = [...(report.suppBefore || []), ...(report.suppAfter || [])];
+  if (supps.length) html += `<div class="list-item"><span>💊 ${t('reportSuppLine')}</span><span>${supps.map(escapeHtml).join(', ')}</span></div>`;
   document.getElementById('reportDoneSummary').innerHTML = html;
   const fb = document.getElementById('reportFeedback');
   if (report.feedback) {
@@ -2124,7 +2302,9 @@ document.getElementById('recipeBtn').addEventListener('click', async () => {
 });
 
 async function init() {
-  await loadCatalog();
+  await Promise.all([loadCatalog(), loadSupplements()]);
+  loadSuppDefaults('suppBefore');
+  loadSuppDefaults('suppAfter');
   applyLanguage(currentLang);
 
   const profile = await Store.getProfile();

@@ -405,6 +405,11 @@ function sanitizeExercises(list) {
   })).filter((e) => e.name);
 }
 
+function sanitizeNames(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 15).map((x) => cleanStr(typeof x === 'string' ? x : '', 60)).filter(Boolean);
+}
+
 function buildReport(plan, body, source) {
   const status = ['done', 'partial', 'skipped'].includes(body.status) ? body.status : 'done';
   let exercises = sanitizeExercises(body.exercises);
@@ -421,6 +426,9 @@ function buildReport(plan, body, source) {
     feeling: feeling >= 1 && feeling <= 5 ? feeling : null,
     note: cleanStr(body.note, 1000),
     // Qaysi mushak guruhi va qaysi kungi reja ekanligi — keyingi rejani tuzishda kerak.
+    // Qo'shimchalar: mashg'ulotdan oldin (so'rovnomada) va keyin (hisobotda) belgilanganlari.
+    suppBefore: sanitizeNames(body.suppBefore || (plan && plan.brief && plan.brief.supplements)),
+    suppAfter: sanitizeNames(body.suppAfter),
     focus: cleanStr(body.focus || (plan && plan.brief && plan.brief.muscleGroup) || '', 120),
     planCreatedAt: (plan && plan.createdAt) || (typeof body.planCreatedAt === 'string' ? body.planCreatedAt.slice(0, 40) : null),
     lang: body.lang === 'ru' ? 'ru' : (plan && plan.lang) || 'uz',
@@ -431,8 +439,8 @@ function buildReport(plan, body, source) {
 }
 
 const REPORT_FEEDBACK_PROMPT = {
-  uz: "Siz Forma murabbiyisiz. Foydalanuvchi bugungi mashg'ulot hisobotini yubordi. 3-4 qisqa gapda javob bering: 1) natijani halol baholang, 2) bitta aniq tavsiya bering (keyingi mashg'ulot, tiklanish yoki ovqatlanish), 3) agar og'riq aytilgan bo'lsa ehtiyot choralarini eslating. Faqat o'zbek tilida, chet so'z va jargonlarsiz. Sarlavha va ro'yxat ishlatmang.",
-  ru: "Ты тренер Forma. Пользователь прислал отчёт о сегодняшней тренировке. Ответь 3-4 короткими предложениями: 1) честно оцени результат, 2) дай один конкретный совет (следующая тренировка, восстановление или питание), 3) если упомянута боль — напомни о мерах предосторожности. Только на русском языке, без иностранных слов и жаргона. Без заголовков и списков.",
+  uz: "Siz Forma murabbiyisiz. Foydalanuvchi bugungi mashg'ulot hisobotini yubordi. 3-4 qisqa gapda javob bering: 1) natijani halol baholang, 2) bitta aniq tavsiya bering (keyingi mashg'ulot, tiklanish yoki ovqatlanish), 3) agar og'riq aytilgan bo'lsa ehtiyot choralarini eslating, 4) qo'shimchalar yozilgan bo'lsa, kerak bo'lsagina bitta qisqa izoh bering (masalan, kreatin bilan ko'proq suv ichish, kechqurun kofein uyquni buzishi, oqsil yetarli bo'lsa BCAA shart emasligi). Faqat o'zbek tilida, chet so'z va jargonlarsiz. Sarlavha va ro'yxat ishlatmang.",
+  ru: "Ты тренер Forma. Пользователь прислал отчёт о сегодняшней тренировке. Ответь 3-4 короткими предложениями: 1) честно оцени результат, 2) дай один конкретный совет (следующая тренировка, восстановление или питание), 3) если упомянута боль — напомни о мерах предосторожности, 4) если указаны добавки — при необходимости дай одно короткое замечание (например, пить больше воды с креатином, кофеин вечером мешает сну, при достаточном белке BCAA не нужны). Только на русском языке, без иностранных слов и жаргона. Без заголовков и списков.",
 };
 
 function reportSummaryText(report) {
@@ -451,6 +459,8 @@ function reportSummaryText(report) {
     lines.push(ru ? 'Дополнительно:' : "Qo'shimcha:");
     for (const e of report.extras) lines.push(`+ ${e.name} ${e.sets ? `${e.sets}x${e.reps}` : ''} ${e.weight ? `${e.weight} kg` : ''}`.trim());
   }
+  if (report.suppBefore && report.suppBefore.length) lines.push((ru ? 'Добавки до тренировки: ' : "Mashg'ulotdan oldin qo'shimchalar: ") + report.suppBefore.join(', '));
+  if (report.suppAfter && report.suppAfter.length) lines.push((ru ? 'Добавки после тренировки: ' : "Mashg'ulotdan keyin qo'shimchalar: ") + report.suppAfter.join(', '));
   if (report.feeling) lines.push((ru ? 'Самочувствие: ' : "O'zini his qilish: ") + `${report.feeling}/5`);
   if (report.note) lines.push((ru ? 'Комментарий: ' : 'Izoh: ') + report.note);
   return lines.join('\n');
