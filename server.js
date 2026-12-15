@@ -17,6 +17,9 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+// Asosiy model band bo'lsa (503/429), navbat bilan shu modellar sinab ko'riladi.
+const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-flash-lite-latest')
+  .split(',').map((m) => m.trim()).filter((m) => m && m !== GEMINI_MODEL);
 const REPORT_DELAY_MINUTES = Number(process.env.REPORT_DELAY_MINUTES) || 120;
 // 'app' — bot ilovani ochadi (standart); 'chat' — hamma narsa bot yozishmasida.
 const BOT_MODE = process.env.BOT_MODE === 'chat' ? 'chat' : 'app';
@@ -242,25 +245,42 @@ async function callGemini(messages, systemPrompt) {
     contents.unshift({ role: 'user', parts: [{ text: '.' }] });
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemParts.join('\n\n') }] },
-      contents,
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemParts.join('\n\n') }] },
+    contents,
   });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Gemini javobi xato: ${response.status} ${errText}`);
+  const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+  const models = [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS];
+  let lastErr;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 1500));
+      let response;
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body,
+          signal: AbortSignal.timeout(90000),
+        });
+      } catch (err) {
+        lastErr = new Error(`Gemini (${model}) bilan aloqa uzildi: ${err.message}`);
+        continue;
+      }
+      if (response.ok) {
+        const data = await response.json();
+        const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+        const text = parts.map((p) => p.text || '').join('').trim();
+        if (model !== GEMINI_MODEL) console.log(`Gemini zaxira modeli ishlatildi: ${model}`);
+        return text;
+      }
+      const errText = await response.text();
+      lastErr = new Error(`Gemini (${model}) javobi xato: ${response.status} ${errText.slice(0, 300)}`);
+      if (response.status === 404) break; // bunday model yo'q — keyingisiga o'tamiz
+      if (!RETRYABLE.has(response.status)) throw lastErr; // kalit yoki so'rov xatosi — qayta urinish foydasiz
+    }
   }
-
-  const data = await response.json();
-  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-  const text = parts.map((p) => p.text || '').join('').trim();
-  return text;
+  throw lastErr;
 }
 
 // Qaysi kalit kiritilgan bo'lsa, o'sha xizmat ishlatiladi (Gemini ustun).
