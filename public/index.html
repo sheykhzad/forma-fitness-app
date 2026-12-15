@@ -34,7 +34,8 @@
   header.top h1 { font-size: 20px; margin: 0; }
   header.top .sub { color: var(--muted); font-size: 12px; }
   .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .lang-switch { display: flex; background: var(--card-2); border-radius: 999px; padding: 2px; }
+  .lang-switch { display: none !important; }
+  .lang-switch-on { display: flex; background: var(--card-2); border-radius: 999px; padding: 2px; }
   .lang-switch button {
     width: auto; padding: 5px 10px; font-size: 11px; border-radius: 999px;
     background: transparent; color: var(--muted);
@@ -919,7 +920,9 @@ const translations = {
   },
 };
 
-let currentLang = (localStorage.getItem('forma_lang') || 'uz');
+// Hozircha faqat o'zbek tili: rus tili to'liq sinovdan keyin qayta yoqiladi.
+const RU_ENABLED = false;
+let currentLang = RU_ENABLED ? (localStorage.getItem('forma_lang') || 'uz') : 'uz';
 function t(key) { return (translations[currentLang] && translations[currentLang][key]) || key; }
 
 function applyLanguage(lang) {

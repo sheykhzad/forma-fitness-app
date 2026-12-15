@@ -137,3 +137,19 @@ git push -u origin main
 - `public/ex-img/` — mashqning boshlanish va tugash holati rasmlari ([free-exercise-db](https://github.com/yuhonas/free-exercise-db), jamoat mulki).
 - Murabbiy rejadagi har bir mashq nomidan keyin `{kalit}` belgisini qo'yadi; ilova uni ko'rsatmaydi, faqat mos video va rasmni ulaydi.
 - Har bir reja 5 bosqichdan iborat: qizib olish → yelka va bo'g'imlar → yengil vazn bilan texnika → asosiy qism → cho'zilish.
+
+
+## Telegram bot (asosiy ko'rinish, faqat o'zbek tilida)
+
+Forma endi to'g'ridan-to'g'ri bot chatida ishlaydi:
+
+- **Tanishuv** — ism, jins, yosh, bo'y, vazn, maqsad, tajriba, haftalik mashg'ulot soni, faollik (tugmalar bilan).
+- **🏋️ Bugungi mashg'ulot** — 6 ta savol (energiya, uyqu, oxirgi mashg'ulot, mushak guruhi, vaqt — o'rtacha 2 soat, og'riq). Reja 5 bosqichda keladi: qizib olish (5–10 daqiqa) → yelka va bo'g'imlar → yengil vazn bilan texnika → asosiy qism → cho'zilish. Har bir mashq ostida **▶ Video** va **🖼 Rasm** tugmalari.
+- **📋 Hisobot** — mashg'ulot vaqti + 15 daqiqadan keyin bot o'zi so'raydi; ✅ / 🟡 belgilash ro'yxati / ❌, qo'shimcha mashq, kayfiyat, izoh, murabbiy fikri, ketma-ket kunlar.
+- **🍽 Ovqatlanish** — kunlik kaloriya va oqsil/uglevod/yog', retsept, savollar.
+- **📏 O'lchamlar** — vazn va tana o'lchamlari, rasm (Telegram'da saqlanadi), birinchi va oxirgini solishtirish.
+- Oddiy xabar — murabbiyga savol.
+
+`APP_URL` kiritilgan bo'lsa bot **webhook** rejimida ishlaydi (Telegram xabari uxlab qolgan bepul serverni ham uyg'otadi). Mahalliy sinov uchun `BOT_POLLING=1`.
+
+Sinovlar: `npm install` va `npm test` — butun suhbat soxta Telegram va soxta sun'iy intellekt bilan tekshiriladi.

@@ -1,10 +1,11 @@
 {
   "name": "forma-fitness-mini-app",
   "version": "1.0.0",
-  "description": "Forma - AI fitness Telegram Mini App",
+  "description": "Forma - o'zbek tilidagi fitnes murabbiy Telegram boti",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/"
   },
   "engines": {
     "node": ">=18.0.0"

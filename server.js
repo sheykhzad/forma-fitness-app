@@ -6,6 +6,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const TelegramBot = require('node-telegram-bot-api');
 const { FIT_COACH_SYSTEM_PROMPT } = require('./coach-prompt');
+const { createFlow, BOT_COMMANDS } = require('./bot/flow');
+const { createFileStore } = require('./bot/store');
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -559,148 +561,45 @@ app.post('/api/workout/today/translate', async (req, res) => {
   }
 });
 
-const BOT_TEXT = {
-  uz: {
-    start: "Assalomu alaykum! Men Forma — sizning shaxsiy fitness AI murabbiyingizman.\n\nPastdagi tugmani bosib ilovani oching va shaxsiy profilingizni to'ldiring.",
-    openApp: '💪 Formani ochish',
-    remind: (plan) => `⏰ Mashg'ulot vaqti tugadi!\n\nBugungi rejangiz:\n${plan.exercises.map((e, i) => `${i + 1}. ${e.name}${e.target ? ` — ${e.target}` : ''}`).join('\n') || '—'}\n\nUshbu mashg'ulotni bajardingizmi?`,
-    btnDone: '✅ Ha, to\'liq bajardim',
-    btnPartial: '🟡 Qisman bajardim',
-    btnSkipped: '❌ Bajarmadim',
-    btnDetailed: '📝 Batafsil hisobot',
-    askDone: "Barakalla! 🔥 Hisobot saqlandi.\n\nQo'shimcha mashq qildingizmi yoki nimadir o'zgardimi (vazn, takror, og'riq, kayfiyat)? Shu yerga yozib yuboring — hisobotga qo'shaman.",
-    askPartial: "Yaxshi, qisman ham natija! Qaysi mashqlar qolib ketdi va nima sababdan? Qo'shimcha mashq qilgan bo'lsangiz, ularni ham yozing.\n\nYoki ilovada mashqlarni belgilab chiqing 👇",
-    askSkipped: "Hechqisi yo'q, bir kun hal qilmaydi. Sababi nima edi — vaqt, charchoq, og'riq yoki boshqa narsa? Yozib yuboring, keyingi rejani shunga moslayman.",
-    noteSaved: '✍️ Izoh hisobotga qo\'shildi.',
-    already: 'Bu mashg\'ulot bo\'yicha hisobot allaqachon qabul qilingan.',
-  },
-  ru: {
-    start: "Здравствуйте! Я Forma — ваш личный фитнес-тренер с искусственным интеллектом.\n\nНажмите кнопку ниже, откройте приложение и заполните профиль.",
-    openApp: '💪 Открыть Forma',
-    remind: (plan) => `⏰ Время тренировки прошло!\n\nВаш план на сегодня:\n${plan.exercises.map((e, i) => `${i + 1}. ${e.name}${e.target ? ` — ${e.target}` : ''}`).join('\n') || '—'}\n\nВы выполнили эту тренировку?`,
-    btnDone: '✅ Да, полностью',
-    btnPartial: '🟡 Частично',
-    btnSkipped: '❌ Не выполнил',
-    btnDetailed: '📝 Подробный отчёт',
-    askDone: "Отлично! 🔥 Отчёт сохранён.\n\nДелали дополнительные упражнения или что-то изменилось (вес, повторения, боль, самочувствие)? Напишите сюда — добавлю в отчёт.",
-    askPartial: "Хорошо, частичный результат — тоже результат! Какие упражнения остались и почему? Если делали что-то дополнительно — тоже напишите.\n\nИли отметьте упражнения в приложении 👇",
-    askSkipped: "Ничего страшного, один день ничего не решает. Что помешало — время, усталость, боль или что-то другое? Напишите, и я подстрою следующий план.",
-    noteSaved: '✍️ Комментарий добавлен в отчёт.',
-    already: 'Отчёт по этой тренировке уже принят.',
-  },
-};
-
-function appUrlWith(query) {
-  if (!APP_URL) return null;
-  return APP_URL + (APP_URL.includes('?') ? '&' : '?') + query;
-}
-
+// ===== Telegram bot (chat ko'rinishi, faqat o'zbek tilida) =====
 if (BOT_TOKEN) {
-  const bot = new TelegramBot(BOT_TOKEN, { polling: true });
-
-  bot.onText(/\/start/, (msg) => {
-    const tx = BOT_TEXT[msg.from && msg.from.language_code === 'ru' ? 'ru' : 'uz'];
-    const options = APP_URL
-      ? { reply_markup: { inline_keyboard: [[{ text: tx.openApp, web_app: { url: APP_URL } }]] } }
-      : {};
-    bot.sendMessage(msg.chat.id, tx.start, options);
+  const usePolling = process.env.BOT_POLLING === '1' || !APP_URL;
+  const bot = new TelegramBot(BOT_TOKEN, { polling: false });
+  const flow = createFlow({
+    api: bot,
+    store: createFileStore(DB_PATH),
+    callAI: (messages, prompt) => callAI(messages, prompt, 'uz'),
+    catalog: EXERCISE_CATALOG,
+    systemPrompt: `${LANGUAGE_TOP.uz}\n\n${FIT_COACH_SYSTEM_PROMPT}`,
+    appUrl: APP_URL,
+    imgDir: path.join(__dirname, 'public', 'ex-img'),
+    reportDelayMin: REPORT_DELAY_MINUTES,
   });
 
-  // 2 soat o'tgach "bajardingizmi?" deb so'rash.
-  async function sendDueReminders() {
-    const db = readDB();
-    const now = Date.now();
-    let changed = false;
-    for (const [key, user] of Object.entries(db.users)) {
-      if (!key.startsWith('tg_')) continue;
-      const plan = user.todayPlan;
-      if (!plan || !plan.id || plan.reminded || plan.reportedAt || !plan.remindAt) continue;
-      const due = Date.parse(plan.remindAt);
-      if (now < due) continue;
-      plan.reminded = true;
-      changed = true;
-      if (now - due > 12 * 3600 * 1000) continue; // juda eski — bezovta qilmaymiz
-      const tx = BOT_TEXT[plan.lang] || BOT_TEXT.uz;
-      const keyboard = [
-        [{ text: tx.btnDone, callback_data: `rep:done:${plan.id}` }],
-        [{ text: tx.btnPartial, callback_data: `rep:partial:${plan.id}` }, { text: tx.btnSkipped, callback_data: `rep:skipped:${plan.id}` }],
-      ];
-      const detailedUrl = appUrlWith('report=1');
-      if (detailedUrl) keyboard.push([{ text: tx.btnDetailed, web_app: { url: detailedUrl } }]);
-      try {
-        await bot.sendMessage(key.slice(3), tx.remind(plan), { reply_markup: { inline_keyboard: keyboard } });
-      } catch (err) {
-        console.error('Eslatma yuborilmadi:', key, err.message);
-      }
-    }
-    if (changed) writeDB(db);
+  bot.on('message', (msg) => { flow.onMessage(msg); });
+  bot.on('callback_query', (q) => { flow.onCallback(q); });
+  bot.setMyCommands(BOT_COMMANDS).catch((err) => console.error('Buyruqlar ro\'yxati o\'rnatilmadi:', err.message));
+
+  if (usePolling) {
+    bot.deleteWebHook().catch(() => {}).finally(() => bot.startPolling());
+    bot.on('polling_error', (err) => console.error('Telegram polling xatosi:', err.message));
+    console.log('Telegram bot polling rejimida ishga tushdi.');
+  } else {
+    // Webhook: Telegram har bir xabarni serverga yuboradi — uxlab qolgan bepul server ham uyg'onadi.
+    const hookPath = `/tg-webhook/${crypto.createHash('sha256').update(BOT_TOKEN).digest('hex').slice(0, 32)}`;
+    app.post(hookPath, (req, res) => {
+      bot.processUpdate(req.body);
+      res.sendStatus(200);
+    });
+    bot.setWebHook(`${APP_URL.replace(/\/$/, '')}${hookPath}`, { allowed_updates: JSON.stringify(['message', 'callback_query']) })
+      .then(() => console.log('Telegram bot webhook rejimida ishga tushdi.'))
+      .catch((err) => console.error('Webhook o\'rnatilmadi:', err.message));
   }
-  setInterval(() => { sendDueReminders().catch((e) => console.error('Eslatma xatosi:', e.message)); }, 60 * 1000);
-  setTimeout(() => sendDueReminders().catch(() => {}), 10 * 1000);
 
-  bot.on('callback_query', async (q) => {
-    const m = /^rep:(done|partial|skipped):([a-f0-9]+)$/.exec(q.data || '');
-    if (!m) return bot.answerCallbackQuery(q.id).catch(() => {});
-    const [, status, planId] = m;
-    const key = `tg_${q.from.id}`;
-    const db = readDB();
-    const user = getUser(db, key);
-    const plan = user.todayPlan;
-    const tx = BOT_TEXT[(plan && plan.lang) || 'uz'];
-    bot.answerCallbackQuery(q.id).catch(() => {});
-    const chatId = q.message ? q.message.chat.id : q.from.id;
-
-    if (!plan || plan.id !== planId || plan.reportedAt) {
-      return bot.sendMessage(chatId, tx.already).catch(() => {});
-    }
-
-    const report = buildReport(plan, { status, lang: plan.lang }, 'bot');
-    saveReport(user, report);
-    user.awaitingNote = { reportId: report.id, until: Date.now() + 6 * 3600 * 1000 };
-    writeDB(db);
-
-    if (q.message) {
-      bot.editMessageReplyMarkup({ inline_keyboard: [] }, { chat_id: chatId, message_id: q.message.message_id }).catch(() => {});
-    }
-    const ask = status === 'done' ? tx.askDone : status === 'partial' ? tx.askPartial : tx.askSkipped;
-    const opts = {};
-    const detailedUrl = appUrlWith('report=1');
-    if (status === 'partial' && detailedUrl) {
-      opts.reply_markup = { inline_keyboard: [[{ text: tx.btnDetailed, web_app: { url: detailedUrl } }]] };
-    }
-    bot.sendMessage(chatId, ask, opts).catch(() => {});
-  });
-
-  // Hisobotdan keyingi erkin matn — izoh sifatida qo'shiladi va murabbiy javob beradi.
-  bot.on('message', async (msg) => {
-    if (!msg.text || msg.text.startsWith('/') || !msg.from) return;
-    const key = `tg_${msg.from.id}`;
-    let db = readDB();
-    let user = getUser(db, key);
-    const waiting = user.awaitingNote;
-    if (!waiting || Date.now() > waiting.until) return;
-    const report = user.reports.find((r) => r.id === waiting.reportId);
-    if (!report) return;
-
-    report.note = [report.note, cleanStr(msg.text, 1000)].filter(Boolean).join('\n');
-    writeDB(db);
-    const tx = BOT_TEXT[report.lang] || BOT_TEXT.uz;
-    bot.sendChatAction(msg.chat.id, 'typing').catch(() => {});
-
-    const feedback = await coachFeedback(report, user.profile);
-    db = readDB();
-    user = getUser(db, key);
-    const saved = user.reports.find((r) => r.id === waiting.reportId);
-    if (saved && feedback) saved.feedback = feedback;
-    writeDB(db);
-    bot.sendMessage(msg.chat.id, feedback ? `${tx.noteSaved}\n\n🧑‍🏫 ${feedback}` : tx.noteSaved).catch(() => {});
-  });
-
-  bot.on('polling_error', (err) => console.error('Telegram polling xatosi:', err.message));
-
-  console.log('Telegram bot polling rejimida ishga tushdi.');
+  setInterval(() => { flow.tick().catch((e) => console.error('Eslatma xatosi:', e.message)); }, 60 * 1000);
+  setTimeout(() => flow.tick().catch(() => {}), 15 * 1000);
 } else {
-  console.warn("BOT_TOKEN topilmadi — Telegram bot ishga tushmadi. Faqat web demo rejimi ishlaydi.");
+  console.warn("BOT_TOKEN topilmadi — Telegram bot ishga tushmadi. Faqat veb rejim ishlaydi.");
 }
 
 app.listen(PORT, () => {
