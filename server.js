@@ -420,6 +420,9 @@ function buildReport(plan, body, source) {
     extras: sanitizeExercises(body.extras),
     feeling: feeling >= 1 && feeling <= 5 ? feeling : null,
     note: cleanStr(body.note, 1000),
+    // Qaysi mushak guruhi va qaysi kungi reja ekanligi — keyingi rejani tuzishda kerak.
+    focus: cleanStr(body.focus || (plan && plan.brief && plan.brief.muscleGroup) || '', 120),
+    planCreatedAt: (plan && plan.createdAt) || (typeof body.planCreatedAt === 'string' ? body.planCreatedAt.slice(0, 40) : null),
     lang: body.lang === 'ru' ? 'ru' : (plan && plan.lang) || 'uz',
     source,
     createdAt: new Date().toISOString(),
@@ -488,18 +491,37 @@ app.post('/api/workout/report', async (req, res) => {
   let user = key ? getUser(db, key) : null;
   const plan = user ? user.todayPlan : null;
   const report = buildReport(plan, body, 'app');
-  const profile = (user && user.profile) || body.profile || null;
-
-  report.feedback = await coachFeedback(report, profile);
-
+  // Hisobot darhol saqlanadi; murabbiy fikri alohida so'rovda keladi — foydalanuvchi kutib qolmaydi.
   if (key) {
-    // AI javobini kutish davomida fayl o'zgargan bo'lishi mumkin — qayta o'qiymiz.
-    db = readDB();
-    user = getUser(db, key);
     saveReport(user, report);
     writeDB(db);
   }
   res.json({ ok: true, report });
+});
+
+app.post('/api/workout/report/feedback', async (req, res) => {
+  const key = resolveUserKey(req);
+  const body = req.body || {};
+  let report = null;
+  let profile = body.profile || null;
+  if (key) {
+    const user = getUser(readDB(), key);
+    report = user.reports.find((r) => r.id === body.reportId) || null;
+    profile = user.profile || profile;
+  } else if (body.report && typeof body.report === 'object') {
+    report = buildReport(null, body.report, 'app');
+  }
+  if (!report) return res.status(404).json({ error: msg(req, 'chatError') });
+  if (report.feedback) return res.json({ feedback: report.feedback });
+
+  const feedback = await coachFeedback(report, profile);
+  if (key && feedback) {
+    // AI javobini kutish davomida fayl o'zgargan bo'lishi mumkin — qayta o'qiymiz.
+    const db = readDB();
+    const saved = getUser(db, key).reports.find((r) => r.id === report.id);
+    if (saved) { saved.feedback = feedback; writeDB(db); }
+  }
+  res.json({ feedback });
 });
 
 const LANGUAGE_DIRECTIVE = {

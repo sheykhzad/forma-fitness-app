@@ -210,7 +210,8 @@
   .feeling-row { display: flex; gap: 6px; }
   .feeling-row button { flex: 1; background: var(--card-2); font-size: 20px; padding: 8px 0; border: 2px solid transparent; }
   .feeling-row button.on { border-color: var(--accent); background: rgba(74,222,128,0.12); }
-  .report-feedback {
+  .brief-hint { background: rgba(34,197,94,.1); border-left: 3px solid #22c55e; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 6px 0 4px; }
+.report-feedback {
     background: var(--card-2); border-radius: 12px; padding: 12px; margin-top: 12px;
     font-size: 13px; line-height: 1.5;
   }
@@ -258,9 +259,17 @@
 
   <!-- BUGUN -->
   <section class="screen active" id="screen-today">
+    <div class="card" id="reportDoneCard" style="display:none">
+      <h2>✅ <span data-i18n="reportSaved"></span></h2>
+      <div id="reportDoneSummary"></div>
+      <div id="reportFeedback" class="report-feedback" style="display:none"></div>
+      <button class="btn-primary" style="margin-top:12px" id="nextWorkoutBtn" data-i18n="btnNextWorkout"></button>
+    </div>
+
     <div class="card" id="briefCard">
       <h2 data-i18n="briefTitle"></h2>
       <p class="muted" data-i18n="briefIntro"></p>
+      <p class="brief-hint" id="briefHistoryHint" style="display:none"></p>
 
       <label data-i18n="labelGoal"></label>
       <select id="briefGoal">
@@ -311,8 +320,8 @@
 
     <div class="card report-card" id="reportCard" style="display:none">
       <div class="report-due" id="reportDueBanner" style="display:none">⏰ <span data-i18n="reportDue"></span></div>
-      <h2>📋 <span data-i18n="reportTitle"></span></h2>
-      <p class="muted" data-i18n="reportSubtitle"></p>
+      <h2>📋 <span data-i18n="reportTitle" id="reportTitleText"></span></h2>
+      <p class="muted" data-i18n="reportSubtitle" id="reportSubtitleText"></p>
       <button class="btn-primary" id="reportAllDoneBtn" data-i18n="btnAllDone"></button>
       <div id="reportExercises" style="margin-top:12px"></div>
 
@@ -334,13 +343,9 @@
 
       <button class="btn-primary" style="margin-top:12px" id="sendReportBtn" data-i18n="btnSendReport"></button>
       <button class="btn-danger btn-sm" style="width:100%;margin-top:6px" id="reportSkippedBtn" data-i18n="btnSkippedToday"></button>
+      <button class="btn-secondary btn-sm" style="width:100%;margin-top:6px;display:none" id="skipOldReportBtn" data-i18n="btnSkipOldReport"></button>
     </div>
 
-    <div class="card" id="reportDoneCard" style="display:none">
-      <h2>✅ <span data-i18n="reportSaved"></span></h2>
-      <div id="reportDoneSummary"></div>
-      <div id="reportFeedback" class="report-feedback" style="display:none"></div>
-    </div>
 
     <div class="card" id="historyCard">
       <div class="history-head">
@@ -631,6 +636,18 @@ const translations = {
     reportExDone: "mashq bajarildi",
     reportExtrasCount: "qo'shimcha mashq",
     coachSays: "Murabbiy fikri",
+    reportTitleOld: "Kechagi mashg'ulot hisoboti",
+    reportTitleDaysAgo: "{n} kun oldingi mashg'ulot hisoboti",
+    reportSubtitleOld: "Avval natijani belgilang — shundan keyin darhol bugungi mashg'ulotni olasiz.",
+    btnSkipOldReport: "Hisobotsiz bugungi mashg'ulotga o'tish",
+    btnNextWorkout: "➡️ Keyingi mashg'ulotni olish",
+    feedbackLoading: "Murabbiy fikr yozyapti...",
+    nextBriefHint: "Murabbiy oldingi mashg'ulotlaringiz natijasini hisobga oladi. Mushak guruhini bo'sh qoldirsangiz, navbatdagisini o'zi tanlaydi.",
+    relToday: "bugun",
+    relYesterday: "kecha",
+    relDaysAgo: "{n} kun oldin",
+    lastLineDone: "{d}/{t} mashq bajarildi",
+    lastLineSkipped: "bajarilmadi",
     workoutHistoryTitle: "Mashg'ulotlar tarixi",
     monthsShort: "yan,fev,mar,apr,may,iyun,iyul,avg,sen,okt,noy,dek",
     historyEmpty: "Hali hisobot yo'q. Birinchi mashg'ulotdan keyin shu yerda ko'rinadi.",
@@ -803,6 +820,18 @@ const translations = {
     reportExDone: "упражнений выполнено",
     reportExtrasCount: "доп. упражнений",
     coachSays: "Мнение тренера",
+    reportTitleOld: "Отчёт о вчерашней тренировке",
+    reportTitleDaysAgo: "Отчёт о тренировке {n} дн. назад",
+    reportSubtitleOld: "Сначала отметьте результат — сразу после этого получите сегодняшнюю тренировку.",
+    btnSkipOldReport: "Перейти к сегодняшней тренировке без отчёта",
+    btnNextWorkout: "➡️ Получить следующую тренировку",
+    feedbackLoading: "Тренер пишет отзыв...",
+    nextBriefHint: "Тренер учтёт результаты прошлых тренировок. Если оставить группу мышц пустой, он сам выберет следующую.",
+    relToday: "сегодня",
+    relYesterday: "вчера",
+    relDaysAgo: "{n} дн. назад",
+    lastLineDone: "выполнено упражнений: {d}/{t}",
+    lastLineSkipped: "не выполнена",
     workoutHistoryTitle: "История тренировок",
     monthsShort: "янв,фев,мар,апр,мая,июн,июл,авг,сен,окт,ноя,дек",
     historyEmpty: "Отчётов пока нет. После первой тренировки они появятся здесь.",
@@ -940,8 +969,7 @@ function applyLanguage(lang) {
   showPlan();
   renderChat(Store.getChat());
   ['recipeResult', 'compareResult'].forEach((id) => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
-  const doneCard = document.getElementById('reportDoneCard');
-  if (doneCard) doneCard.style.display = 'none';
+  if (typeof renderTodayState === 'function' && reportsCache) renderTodayState();
   loadProgress();
   refreshNutrition();
 }
@@ -1008,6 +1036,12 @@ const Store = {
       if (plan) { plan.reportedAt = res.report.createdAt; lsSet('forma_today_plan', plan); }
     }
     return res.report;
+  },
+  saveReportFeedback(id, feedback) {
+    if (isTelegram) return;
+    const list = lsGet('forma_reports', []);
+    const item = list.find((x) => x.id === id);
+    if (item) { item.feedback = feedback; lsSet('forma_reports', list); }
   },
   async getProgress() {
     if (isTelegram) return (await api('/api/progress')).progress;
@@ -1355,16 +1389,19 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
     ? `Сегодняшние данные: цель=${t(GOAL_LABEL_KEY[goalCode])}, желаемая группа мышц=${muscleGroup}, энергия=${energy}/10, сон=${sleep} часов, последняя тренировка=${lastWorkout}, время сегодня=${t(TIME_LABEL_KEY[timeCode])}, боль/дискомфорт=${pain}. Составь полный план тренировки на сегодня: сначала разминка, затем подготовка плеч и суставов, затем первое основное упражнение с лёгким весом для отработки техники, после этого основная часть (подходы, повторения, вес, отдых, техника, как увеличивать нагрузку) и в конце растяжка. Всё только на русском языке.`
     : `Bugungi ma'lumotlar: maqsad=${t(GOAL_LABEL_KEY[goalCode])}, istalgan mushak guruhi=${muscleGroup}, energiya=${energy}/10, uyqu=${sleep} soat, oxirgi mashg'ulot=${lastWorkout}, bugungi vaqt=${t(TIME_LABEL_KEY[timeCode])}, og'riq/noqulaylik=${pain}. Bugungi to'liq mashg'ulot rejasini tuzing: avval qizib olish, keyin yelka va bo'g'imlarni tayyorlovchi kichik mashqlar, keyin birinchi asosiy mashqni yengil vazn bilan texnikani his qilish uchun bajarish, so'ng asosiy qism (to'plam, takror, vazn, dam olish, texnika, yuklamani qanday oshirish) va oxirida cho'zilish. Hammasi faqat o'zbek tilida.`;
 
+  const fullBriefText = briefText + coachHistoryBlock();
+
   const btn = document.getElementById('getWorkoutBtn');
   btn.disabled = true;
   btn.textContent = t('btnPreparing');
   try {
-    const reply = await sendCoachMessage(briefText, { silent: true, kind: 'workout', minutes: Number(timeCode) });
+    const reply = await sendCoachMessage(fullBriefText, { silent: true, kind: 'workout', minutes: Number(timeCode) });
     const plan = { brief, text: reply, exercises: extractExercises(reply), lang: currentLang };
     currentPlan = await Store.setTodayPlan(plan);
     document.getElementById('planText').innerHTML = renderWorkoutPlan(reply);
     document.getElementById('planCard').style.display = 'block';
     document.getElementById('briefCard').style.display = 'none';
+    document.getElementById('reportDoneCard').style.display = 'none';
     document.getElementById('progressCtaCard').style.display = 'block';
     resetReportDraft();
     refreshReportUI();
@@ -1376,10 +1413,129 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('newBriefBtn').addEventListener('click', () => {
+document.getElementById('newBriefBtn').addEventListener('click', () => openBrief());
+
+// ===== Keyingi mashg'ulot: oldingi natijalar bilan so'rovnomani tayyorlash =====
+function daysAgo(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return 0;
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const now = new Date();
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((b - a) / 86400000);
+}
+
+function relDay(iso) {
+  const n = daysAgo(iso);
+  if (n <= 0) return t('relToday');
+  if (n === 1) return t('relYesterday');
+  return t('relDaysAgo').replace('{n}', n);
+}
+
+function reportFocus(r) {
+  if (r.focus && r.focus !== t('aiChooses')) return r.focus;
+  const done = (r.exercises || []).filter((e) => e.done).map((e) => e.name);
+  return (done.length ? done : (r.exercises || []).map((e) => e.name)).slice(0, 3).join(', ');
+}
+
+function lastWorkoutLine(r) {
+  const ex = r.exercises || [];
+  const done = ex.filter((e) => e.done).length;
+  const result = r.status === 'skipped' ? t('lastLineSkipped') : t('lastLineDone').replace('{d}', done).replace('{t}', ex.length);
+  const feel = FEELING_EMOJI[r.feeling] ? ' ' + FEELING_EMOJI[r.feeling] : '';
+  return `${relDay(r.planCreatedAt || r.createdAt)}: ${reportFocus(r)} — ${result}${feel}`;
+}
+
+function fmtActual(e) {
+  if (!e.sets && !e.reps && !e.weight) return '';
+  const w = e.weight ? ' ' + (/^[\d.,]+$/.test(e.weight) ? e.weight + ' kg' : e.weight) : '';
+  return `${e.name}: ${e.sets || '?'}×${e.reps || '?'}${w}`;
+}
+
+// Murabbiyga oxirgi 3 ta mashg'ulot natijasi — keyingi reja shunga qarab tuziladi.
+function coachHistoryBlock() {
+  const list = reportsCache.slice(-3);
+  const ru = currentLang === 'ru';
+  const rule = ru
+    ? "\nЕсли пользователь ещё не вводил свой реальный вес в упражнении, не пиши точные килограммы — дай указание вроде «начните с лёгкого веса, в конце подхода должно оставаться 2–3 повтора в запасе»."
+    : "\nAgar foydalanuvchi mashqdagi haqiqiy vaznini hali kiritmagan bo'lsa, aniq kilogramm yozmang — \"yengil vazndan boshlang, to'plam oxirida 2–3 takror zaxira qolsin\" kabi ko'rsatma bering.";
+  if (!list.length) return rule;
+  const lines = list.map((r) => {
+    const ex = r.exercises || [];
+    const missed = ex.filter((e) => !e.done).map((e) => e.name);
+    const actual = ex.filter((e) => e.done).map(fmtActual).filter(Boolean);
+    const extras = (r.extras || []).map((e) => e.name).filter(Boolean);
+    const parts = [lastWorkoutLine(r)];
+    if (missed.length && r.status !== 'skipped') parts.push((ru ? 'не выполнено: ' : 'bajarilmagan: ') + missed.join(', '));
+    if (actual.length) parts.push((ru ? 'фактически: ' : 'haqiqiy natija: ') + actual.join('; '));
+    if (extras.length) parts.push((ru ? 'дополнительно: ' : "qo'shimcha: ") + extras.join(', '));
+    if (r.note) parts.push((ru ? 'заметка: ' : 'izoh: ') + r.note);
+    return '- ' + parts.join('; ');
+  }).join('\n');
+  return ru
+    ? `\n\nИстория последних тренировок:\n${lines}\nУчитывай её: не нагружай тяжело группу мышц, которую работали за последние 48 часов (если пользователь сам не попросил); учти невыполненные важные упражнения; по фактическим весам и повторам немного повысь или сохрани нагрузку; если самочувствие было плохим — сделай легче.${rule}`
+    : `\n\nOxirgi mashg'ulotlar tarixi:\n${lines}\nShuni hisobga oling: oxirgi 48 soatda ishlangan mushak guruhini qayta og'ir yuklamang (foydalanuvchi o'zi so'ramagan bo'lsa); bajarilmay qolgan muhim mashqlarni hisobga oling; haqiqiy vazn va takrorlarga qarab yuklamani biroz oshiring yoki saqlang; holat yomon bo'lgan bo'lsa, yengilroq qiling.${rule}`;
+}
+
+function prefillBrief() {
+  const last = reportsCache[reportsCache.length - 1];
+  if (last) document.getElementById('briefLast').value = lastWorkoutLine(last);
+  document.getElementById('briefMuscle').value = '';
+  const hint = document.getElementById('briefHistoryHint');
+  hint.textContent = '🔁 ' + t('nextBriefHint');
+  hint.style.display = reportsCache.length ? 'block' : 'none';
+}
+
+function openBrief() {
+  prefillBrief();
   document.getElementById('planCard').style.display = 'none';
-  document.getElementById('reportDoneCard').style.display = 'none';
   document.getElementById('briefCard').style.display = 'block';
+  document.getElementById('briefCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function isOldPlan(plan) { return !!(plan && plan.createdAt && daysAgo(plan.createdAt) > 0); }
+function planDismissed(plan) { return !!(plan && lsGet('forma_dismissed_plan', null) === plan.id); }
+
+// "Bugun" ekrani holati: reja / hisobot / yangi so'rovnoma.
+function renderTodayState() {
+  const plan = currentPlan && currentPlan.text ? currentPlan : null;
+  const planCard = document.getElementById('planCard');
+  const briefCard = document.getElementById('briefCard');
+  const doneCard = document.getElementById('reportDoneCard');
+  doneCard.style.display = 'none';
+  if (!plan) {
+    planCard.style.display = 'none'; briefCard.style.display = 'block'; prefillBrief(); return;
+  }
+  document.getElementById('progressCtaCard').style.display = 'block';
+  if (plan.reportedAt) {
+    planCard.style.display = 'none';
+    const last = reportsCache.filter((r) => !plan.id || r.planId === plan.id).pop() || reportsCache[reportsCache.length - 1];
+    if (!isOldPlan(plan) && last) {
+      // Bugungi hisobot berilgan: natija va "Keyingi mashg'ulot" tugmasi.
+      briefCard.style.display = 'none';
+      showReportDone(last);
+    } else {
+      briefCard.style.display = 'block'; prefillBrief();
+    }
+    return;
+  }
+  if (isOldPlan(plan)) {
+    // Kechagi reja yopilmagan: avval hisobot (yoki o'tkazib yuborish), keyin bugungi so'rovnoma.
+    planCard.style.display = 'none';
+    const dismissed = planDismissed(plan);
+    briefCard.style.display = dismissed ? 'block' : 'none';
+    if (dismissed) prefillBrief();
+    return;
+  }
+  planCard.style.display = 'block';
+  briefCard.style.display = 'none';
+}
+
+document.getElementById('nextWorkoutBtn').addEventListener('click', () => openBrief());
+document.getElementById('skipOldReportBtn').addEventListener('click', () => {
+  if (currentPlan) lsSet('forma_dismissed_plan', currentPlan.id);
+  refreshReportUI();
+  openBrief();
 });
 
 // ===== Mashg'ulot hisoboti =====
@@ -1579,14 +1735,27 @@ async function submitReport(forcedStatus) {
       extras,
       feeling: reportDraft.feeling,
       note: document.getElementById('reportNote').value,
+      focus: currentPlan && currentPlan.brief ? currentPlan.brief.muscleGroup : '',
+      planCreatedAt: currentPlan ? currentPlan.createdAt : null,
       lang: currentLang,
       profile: await Store.getProfile(),
     });
+    const wasOld = isOldPlan(currentPlan);
     if (currentPlan) currentPlan.reportedAt = report.createdAt;
     reportsCache.push(report);
-    showReportDone(report);
     refreshReportUI();
-    document.getElementById('reportDoneCard').scrollIntoView({ behavior: 'smooth' });
+    renderTodayState();
+    showReportDone(report);
+    loadFeedback(report);
+    if (wasOld) {
+      // Kechagi hisobot yopildi — darhol bugungi so'rovnoma (natijalar bilan to'ldirilgan).
+      document.getElementById('briefCard').style.display = 'block';
+      prefillBrief();
+      document.getElementById('nextWorkoutBtn').style.display = 'none';
+      document.getElementById('reportDoneCard').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      document.getElementById('reportDoneCard').scrollIntoView({ behavior: 'smooth' });
+    }
   } catch (err) {
     alert(err.message);
   } finally {
@@ -1621,10 +1790,40 @@ function showReportDone(report) {
   if (report.feedback) {
     fb.innerHTML = `<div class="who">🧑‍🏫 ${t('coachSays')}</div><div class="md-content">${renderMarkdown(report.feedback)}</div>`;
     fb.style.display = 'block';
+  } else if (feedbackLoading.has(report.id)) {
+    fb.innerHTML = `<div class="who">🧑‍🏫 ${t('coachSays')}</div><p class="muted">⏳ ${t('feedbackLoading')}</p>`;
+    fb.style.display = 'block';
   } else {
     fb.style.display = 'none';
   }
+  shownReportId = report.id;
+  document.getElementById('nextWorkoutBtn').style.display = '';
   document.getElementById('reportDoneCard').style.display = 'block';
+}
+
+let shownReportId = null;
+const feedbackLoading = new Set();
+// Murabbiy fikri alohida keladi: hisobot darhol saqlanadi, foydalanuvchi kutmaydi.
+async function loadFeedback(report) {
+  if (report.feedback || feedbackLoading.has(report.id)) return;
+  feedbackLoading.add(report.id);
+  if (shownReportId === report.id) showReportDone(report);
+  try {
+    const res = await api('/api/workout/report/feedback', 'POST', {
+      reportId: report.id,
+      report: isTelegram ? undefined : report,
+      profile: isTelegram ? undefined : await Store.getProfile(),
+    });
+    report.feedback = res.feedback || '';
+    if (report.feedback) Store.saveReportFeedback(report.id, report.feedback);
+  } catch { /* fikr kelmasa ham hisobot saqlangan */ }
+  feedbackLoading.delete(report.id);
+  const doneCard = document.getElementById('reportDoneCard');
+  if (shownReportId === report.id && doneCard.style.display === 'block') {
+    const nextHidden = document.getElementById('nextWorkoutBtn').style.display === 'none';
+    showReportDone(report);
+    if (nextHidden) document.getElementById('nextWorkoutBtn').style.display = 'none';
+  }
 }
 
 function dayKey(iso) {
@@ -1633,7 +1832,7 @@ function dayKey(iso) {
 }
 
 function computeStreak(reports) {
-  const days = new Set(reports.filter((r) => r.status !== 'skipped').map((r) => dayKey(r.createdAt)));
+  const days = new Set(reports.filter((r) => r.status !== 'skipped').map((r) => dayKey(r.planCreatedAt || r.createdAt)));
   const d = new Date();
   if (!days.has(dayKey(d.toISOString()))) d.setDate(d.getDate() - 1);
   let n = 0;
@@ -1652,7 +1851,7 @@ function renderHistory() {
   el.innerHTML = reportsCache.slice(-10).reverse().map((r) => {
     const total = (r.exercises || []).length;
     const done = (r.exercises || []).filter((e) => e.done).length;
-    const dt = new Date(r.createdAt);
+    const dt = new Date(r.planCreatedAt || r.createdAt);
     const date = `${dt.getDate()}-${months[dt.getMonth()]}`;
     const extra = (r.extras || []).length ? ` · +${r.extras.length}` : '';
     return `<div class="hist-item"><div><div>${statusLabel(r.status)}</div><div class="meta">${date} · ${done}/${total}${extra}</div></div><div style="font-size:20px">${FEELING_EMOJI[r.feeling] || ''}</div></div>`;
@@ -1663,9 +1862,15 @@ function refreshReportUI() {
   if (!reportDraft) return;
   const card = document.getElementById('reportCard');
   // Reja joriy tilda tayyor bo'lmaguncha hisobot ko'rsatilmaydi (tillar aralashmasligi uchun).
-  const pending = currentPlan && planTextFor(currentPlan, currentLang) && !currentPlan.reportedAt && planExercises(currentPlan).length;
+  const pending = currentPlan && planTextFor(currentPlan, currentLang) && !currentPlan.reportedAt && planExercises(currentPlan).length && !planDismissed(currentPlan);
   card.style.display = pending ? 'block' : 'none';
   if (pending) {
+    const old = isOldPlan(currentPlan);
+    const age = old ? daysAgo(currentPlan.createdAt) : 0;
+    document.getElementById('reportTitleText').textContent = !old ? t('reportTitle') : age === 1 ? t('reportTitleOld') : t('reportTitleDaysAgo').replace('{n}', age);
+    document.getElementById('reportSubtitleText').textContent = old ? t('reportSubtitleOld') : t('reportSubtitle');
+    document.getElementById('skipOldReportBtn').style.display = old ? 'block' : 'none';
+    document.getElementById('reportSkippedBtn').style.display = old ? 'none' : '';
     // Til almashganda ism/maqsad o'zgarmaydi, faqat yozuvlar qayta chiziladi.
     renderReportExercises();
     const created = Date.parse(currentPlan.createdAt || '');
@@ -1930,18 +2135,14 @@ async function init() {
   }
 
   const plan = await Store.getTodayPlan();
-  if (plan && plan.text) {
-    currentPlan = plan;
-    document.getElementById('planCard').style.display = 'block';
-    document.getElementById('briefCard').style.display = 'none';
-    document.getElementById('progressCtaCard').style.display = 'block';
-  }
-
-  currentPlan = plan || null;
+  currentPlan = plan && plan.text ? plan : null;
   try { reportsCache = (await Store.getReports()) || []; } catch { reportsCache = []; }
   resetReportDraft();
   refreshReportUI();
+  renderTodayState();
   if (currentPlan) showPlan();
+  const lastRep = reportsCache[reportsCache.length - 1];
+  if (lastRep && !lastRep.feedback && shownReportId === lastRep.id && daysAgo(lastRep.createdAt) === 0) loadFeedback(lastRep);
   if (new URLSearchParams(location.search).get('report') === '1') {
     const target = document.getElementById('reportCard').style.display === 'block' ? 'reportCard' : 'historyCard';
     setTimeout(() => document.getElementById(target).scrollIntoView({ behavior: 'smooth' }), 300);
