@@ -41,4 +41,29 @@ function createFileStore(dbPath) {
   };
 }
 
-module.exports = { createFileStore, emptyUser };
+// Server bilan umumiy xotiradagi ombor (db.js). Ma'lumot yuklanmaguncha bo'sh ro'yxat qaytaradi.
+function createMemoryStore(database) {
+  function normalize(u) {
+    const user = { ...emptyUser(), ...(u || {}) };
+    for (const k of ['workouts', 'progress', 'chat', 'reports']) if (!Array.isArray(user[k])) user[k] = [];
+    return user;
+  }
+  return {
+    async get(key) {
+      return structuredClone(normalize(database.read().users[key]));
+    },
+    async update(key, fn) {
+      const db = database.read();
+      const user = normalize(db.users[key]);
+      const result = fn(user);
+      db.users[key] = user;
+      database.write(db);
+      return result === undefined ? user : result;
+    },
+    async keys() {
+      return database.isReady() ? Object.keys(database.read().users) : [];
+    },
+  };
+}
+
+module.exports = { createFileStore, createMemoryStore, emptyUser };

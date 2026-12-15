@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const TelegramBot = require('node-telegram-bot-api');
 const { FIT_COACH_SYSTEM_PROMPT } = require('./coach-prompt');
 const { createFlow, BOT_COMMANDS } = require('./bot/flow');
-const { createFileStore } = require('./bot/store');
+const { createMemoryStore } = require('./bot/store');
+const { createDB } = require('./db');
 const { workoutInstruction } = require('./bot/plan');
 
 const PORT = process.env.PORT || 3000;
@@ -114,18 +115,15 @@ ${list}`;
 }
 
 const DB_PATH = path.join(__dirname, 'data', 'db.json');
+// DATABASE_URL bo'lsa Postgres (doimiy), aks holda fayl. Ma'lumotlar xotirada, o'zgarishlar fonda saqlanadi.
+const database = createDB({ databaseUrl: process.env.DATABASE_URL, filePath: DB_PATH });
 
 function readDB() {
-  try {
-    return JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-  } catch {
-    return { users: {} };
-  }
+  return database.read();
 }
 
 function writeDB(db) {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  database.write(db);
 }
 
 function getUser(db, key) {
@@ -311,7 +309,7 @@ const app = express();
 app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/health', (req, res) => res.json({ ok: true, ai: aiProviderName() }));
+app.get('/health', (req, res) => res.json({ ok: true, ai: aiProviderName(), storage: database.kind, storageReady: database.isReady() }));
 
 app.get('/api/profile', (req, res) => {
   const key = resolveUserKey(req);
@@ -636,7 +634,7 @@ if (BOT_TOKEN) {
   const bot = new TelegramBot(BOT_TOKEN, { polling: false });
   const flow = createFlow({
     api: bot,
-    store: createFileStore(DB_PATH),
+    store: createMemoryStore(database),
     callAI: (messages, prompt) => callAI(messages, prompt, 'uz'),
     catalog: EXERCISE_CATALOG,
     systemPrompt: `${LANGUAGE_TOP.uz}\n\n${FIT_COACH_SYSTEM_PROMPT}`,
@@ -712,6 +710,18 @@ if (BOT_TOKEN) {
   console.warn("BOT_TOKEN topilmadi — Telegram bot ishga tushmadi. Faqat veb rejim ishlaydi.");
 }
 
-app.listen(PORT, () => {
-  console.log(`Forma server ${PORT}-portda ishga tushdi.`);
-});
+// Avval ma'lumotlar yuklanadi, keyin server so'rov qabul qiladi.
+database.init()
+  .catch((err) => { console.error('Ma\'lumotlar omboriga ulanib bo\'lmadi:', err.message); process.exit(1); })
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Forma server ${PORT}-portda ishga tushdi.`);
+    });
+  });
+
+// Render yangilanishda serverni to'xtatadi — oxirgi o'zgarishlar saqlanib qoladi.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    database.close().catch(() => {}).finally(() => process.exit(0));
+  });
+}
