@@ -4,12 +4,14 @@ const crypto = require('crypto');
 const path = require('path');
 const {
   MENU, MAIN_KEYBOARD, GOALS, EXPERIENCE, ACTIVITY, GENDER, MUSCLES, TIMES, SLEEP, FEELINGS,
-  T, STATUS, MEASURE_FIELDS, fmtTime,
+  T, STATUS, MEASURE_FIELDS, fmtTime, fmtDate,
 } = require('./texts');
 const {
   escapeHtml, mdToHtml, splitMessage, parsePlan, stageHtml, stageKeyboard, reportItems,
   nutritionTargets, workoutInstruction,
 } = require('./plan');
+
+const SCH = require('./schedule');
 
 const REPORT_FEEDBACK_PROMPT =
   "Siz Forma murabbiyisiz. Foydalanuvchi bugungi mashg'ulot hisobotini yubordi. 3-4 qisqa gapda javob bering: " +
@@ -35,7 +37,7 @@ function tashkentDay(ms) {
   return `${d.getUTCFullYear()}-${d.getUTCMonth()}-${d.getUTCDate()}`;
 }
 
-function createFlow({ api, store, callAI, catalog = [], systemPrompt = '', appUrl = '', imgDir = '', reportDelayMin = 120, now = () => Date.now(), log = console }) {
+function createFlow({ api, store, callAI, catalog = [], systemPrompt = '', appUrl = '', imgDir = '', reportDelayMin = 120, botMode = 'chat', now = () => Date.now(), log = console }) {
   const byKey = Object.fromEntries(catalog.map((e) => [e.key, e]));
 
   // ---------- yuborish yordamchilari ----------
@@ -503,6 +505,7 @@ function createFlow({ api, store, callAI, catalog = [], systemPrompt = '', appUr
 
       if (ns === 'go') { await dropButtons(q); return a === 'report' ? reportEntry(chatId, key) : startBrief(chatId, key); }
       if (ns === 'img') return sendImages(chatId, a);
+      if (ns === 'rm') return onReminderAction(q, chatId, key, a);
       if (ns === 'pf' && a === 'redo') { await dropButtons(q); return beginOnboarding(chatId, key); }
 
       if (ns === 'ob') {
@@ -639,12 +642,104 @@ function createFlow({ api, store, callAI, catalog = [], systemPrompt = '', appUr
     return api.sendPhoto(chatId, src(1));
   }
 
+  // ---------- mashg'ulot kuni eslatmasi ----------
+  function lastWorkoutText(user) {
+    const r = (user.reports || []).slice(-1)[0];
+    if (!r) return '';
+    const ex = r.exercises || [];
+    const done = ex.filter((e) => e.done).length;
+    const when = fmtDate(r.planCreatedAt || r.createdAt);
+    return r.status === 'skipped' ? `${when} — bajarilmagan` : `${when} — ${done}/${ex.length} mashq bajarilgan`;
+  }
+
+  function startButton() {
+    return botMode === 'app' && appUrl
+      ? { text: "💪 Mashg'ulotni boshlash", web_app: { url: appUrl } }
+      : { text: "💪 Mashg'ulotni boshlash", callback_data: 'go:workout' };
+  }
+
+  function reminderMessage(user, sched, today, kind) {
+    const name = escapeHtml((user.profile && user.profile.name) || '');
+    const last = lastWorkoutText(user);
+    const head = kind === 'moved'
+      ? `🏋️ <b>${name ? name + ', b' : 'B'}ugun ko'chirilgan mashg'ulot kuni!</b>`
+      : kind === 'snooze'
+        ? `⏰ <b>${name ? name + ', e' : 'E'}slatib qo'yaman: bugun mashg'ulot bor!</b>`
+        : `🏋️ <b>${name ? name + ', b' : 'B'}ugun mashg'ulot kuni!</b> Esingizdami? 😉`;
+    const lines = [head, ''];
+    if (last) lines.push(`Oxirgi mashg'ulot: ${escapeHtml(last)}`);
+    lines.push(`Jadvalingiz: ${SCH.daysLabel(sched.days)}.`);
+    lines.push('', "Avval qisqa so'rovnoma, keyin murabbiy bugungi holatingizga mos rejani tuzadi. Qizib olishdan boshlashni unutmang!");
+    return [lines.join('\n'), ik([
+      [startButton()],
+      [{ text: '⏰ 1 soatdan keyin', callback_data: 'rm:snooze' }, { text: "📅 Ertaga ko'chirish", callback_data: 'rm:move' }],
+      [{ text: '😴 Bugun dam olaman', callback_data: 'rm:rest' }],
+    ])];
+  }
+
+  async function onReminderAction(q, chatId, key, action) {
+    const user = await store.get(key);
+    const sched = SCH.effectiveSchedule(user.profile);
+    const { date: today } = SCH.tashkentParts(now());
+    await dropButtons(q);
+    if (action === 'snooze') {
+      const at = now() + 60 * 60 * 1000;
+      await store.update(key, (u) => { u.reminders = { ...(u.reminders || {}), snoozeUntil: at }; });
+      return send(chatId, `Yaxshi, soat ${fmtTime(at)} da yana eslataman ⏰`);
+    }
+    if (action === 'move') {
+      const tomorrow = SCH.addDays(today, 1);
+      await store.update(key, (u) => { u.reminders = { ...(u.reminders || {}), movedTo: tomorrow, snoozeUntil: null }; });
+      return send(chatId, `📅 Mashg'ulot ertaga — ${SCH.DAY_FULL[SCH.weekdayOf(tomorrow)]} kuniga ko'chirildi. Ertaga soat ${sched.time} da eslataman.`);
+    }
+    if (action === 'rest') {
+      await store.update(key, (u) => { u.reminders = { ...(u.reminders || {}), snoozeUntil: null }; });
+      const next = SCH.nextTrainingDate(sched, today);
+      const nextText = next ? ` Keyingi mashg'ulot: ${SCH.DAY_FULL[SCH.weekdayOf(next)]}, soat ${sched.time} da eslataman.` : '';
+      return send(chatId, `Dam olish ham mashg'ulotning bir qismi 💤 Yaxshi uxlang va yetarli oqsil iste'mol qiling.${nextText}`);
+    }
+    return undefined;
+  }
+
+  // Har daqiqada: jadvaldagi kun va vaqt kelganda bir marta eslatadi (kechasi 22:00 dan keyin yubormaydi).
+  async function reminderTick(key, user) {
+    if (!user.profile) return;
+    const sched = SCH.effectiveSchedule(user.profile);
+    if (!sched.enabled) return;
+    const t = now();
+    const { date: today, wd, minutes } = SCH.tashkentParts(t);
+    const rem = user.reminders || {};
+    const chatId = key.slice(3);
+    const planToday = user.todayPlan && user.todayPlan.createdAt && SCH.tashkentParts(Date.parse(user.todayPlan.createdAt)).date === today;
+
+    if (rem.snoozeUntil && t >= rem.snoozeUntil) {
+      await store.update(key, (u) => { u.reminders = { ...(u.reminders || {}), snoozeUntil: null }; });
+      if (!planToday && minutes < 22 * 60) {
+        const [text, extra] = reminderMessage(user, sched, today, 'snooze');
+        await send(chatId, text, extra);
+      }
+      return;
+    }
+
+    const moved = rem.movedTo === today;
+    const trainingDay = moved || sched.days.includes(wd);
+    if (!trainingDay || rem.lastDay === today) return;
+    if (minutes < SCH.timeToMinutes(sched.time) || minutes >= 22 * 60) return;
+    await store.update(key, (u) => {
+      u.reminders = { ...(u.reminders || {}), lastDay: today, movedTo: (u.reminders || {}).movedTo === today ? null : (u.reminders || {}).movedTo };
+    });
+    if (planToday) return; // bugun reja allaqachon olingan
+    const [text, extra] = reminderMessage(user, sched, today, moved ? 'moved' : 'day');
+    await send(chatId, text, extra);
+  }
+
   // ---------- eslatma: mashg'ulotdan keyin "bajardingizmi?" ----------
   async function tick() {
     const keys = await store.keys();
     for (const key of keys) {
       if (!key.startsWith('tg_')) continue;
       const user = await store.get(key);
+      try { await reminderTick(key, user); } catch (err) { log.error('Kun eslatmasi yuborilmadi:', key, err.message); }
       const plan = pendingPlan(user);
       if (!plan || plan.reminded || !plan.remindAt) continue;
       const due = Date.parse(plan.remindAt);

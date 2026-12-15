@@ -210,7 +210,14 @@
   .feeling-row { display: flex; gap: 6px; }
   .feeling-row button { flex: 1; background: var(--card-2); font-size: 20px; padding: 8px 0; border: 2px solid transparent; }
   .feeling-row button.on { border-color: var(--accent); background: rgba(74,222,128,0.12); }
-  .supp-box { margin-top: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+  .schedule-box { margin-top: 16px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+.schedule-box h3 { margin: 0 0 4px; font-size: 15px; }
+.day-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 4px; }
+.day-row button { margin: 0; padding: 10px 0; border-radius: 10px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.06); color: var(--text, #e5e7eb); border: 1px solid rgba(255,255,255,.1); width: 100%; }
+.day-row button.on { background: #22c55e; color: #052e16; border-color: #22c55e; }
+.toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.toggle-row input { width: 18px; height: 18px; margin: 0; }
+.supp-box { margin-top: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
 .supp-head { display: flex; align-items: center; gap: 8px; padding: 12px; cursor: pointer; font-weight: 600; font-size: 14px; }
 .supp-head .supp-sub { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .supp-head .chev { margin-left: auto; color: var(--muted); transition: transform .2s; }
@@ -480,6 +487,16 @@
         <option value="medium" data-i18n="activityMedium"></option>
         <option value="high" data-i18n="activityHigh"></option>
       </select>
+
+      <div class="schedule-box">
+        <h3 data-i18n="scheduleTitle"></h3>
+        <p class="muted" data-i18n="scheduleHint"></p>
+        <div class="day-row" id="pDays"></div>
+        <label data-i18n="reminderTimeLabel"></label>
+        <select id="pRemindTime"></select>
+        <label class="toggle-row"><input type="checkbox" id="pRemind" checked /> <span data-i18n="reminderToggle"></span></label>
+        <p class="muted" id="reminderNote"></p>
+      </div>
       <button class="btn-primary" style="margin-top:14px" id="saveProfileBtn" data-i18n="btnSave"></button>
     </div>
   </section>
@@ -769,6 +786,16 @@ const translations = {
     btnStart: "Boshlash 🚀",
 
     profileSaved: "Profil saqlandi ✅",
+    scheduleTitle: "📅 Mashg'ulot kunlari",
+    scheduleHint: "Qaysi kunlari shug'ullanasiz? Oraliqda dam olish kuni qoldirish tavsiya etiladi.",
+    daysShort: "Du,Se,Ch,Pa,Ju,Sh,Ya",
+    daysFull: "dushanba,seshanba,chorshanba,payshanba,juma,shanba,yakshanba",
+    reminderTimeLabel: "Eslatma vaqti",
+    reminderToggle: "Telegram bot orqali eslatib turish",
+    reminderNoteTg: "Bot {days} kunlari soat {time} da \"Bugun mashg'ulot kuni!\" deb eslatadi.",
+    reminderNoteOff: "Eslatmalar o'chirilgan.",
+    reminderNoteWeb: "Eslatmalar ilova Telegram ichida ochilganda ishlaydi.",
+    everyDay: "har kuni",
     genericError: "Xatolik yuz berdi",
     userDefault: "Foydalanuvchi",
     unknown: "noma'lum",
@@ -968,6 +995,16 @@ const translations = {
     btnStart: "Начать 🚀",
 
     profileSaved: "Профиль сохранён ✅",
+    scheduleTitle: "📅 Дни тренировок",
+    scheduleHint: "В какие дни вы тренируетесь? Между тренировками лучше оставлять день отдыха.",
+    daysShort: "Пн,Вт,Ср,Чт,Пт,Сб,Вс",
+    daysFull: "понедельник,вторник,среда,четверг,пятница,суббота,воскресенье",
+    reminderTimeLabel: "Время напоминания",
+    reminderToggle: "Напоминать через Telegram-бота",
+    reminderNoteTg: "Бот напомнит «Сегодня тренировка!» по дням: {days}, в {time}.",
+    reminderNoteOff: "Напоминания выключены.",
+    reminderNoteWeb: "Напоминания работают, когда приложение открыто в Telegram.",
+    everyDay: "каждый день",
     genericError: "Произошла ошибка",
     userDefault: "Пользователь",
     unknown: "неизвестно",
@@ -1022,6 +1059,7 @@ function applyLanguage(lang) {
   document.getElementById('langRu').classList.toggle('active', lang === 'ru');
   document.getElementById('modeBadge').textContent = isTelegram ? t('modeTelegram') : t('modeWeb');
   if (typeof renderSupp === 'function') { renderSupp('suppBefore'); renderSupp('suppAfter'); }
+  if (typeof renderDays === 'function') renderDays();
   refreshReportUI();
   showPlan();
   renderChat(Store.getChat());
@@ -1439,15 +1477,84 @@ async function finishOnboarding() {
     experience: document.getElementById('obExp').value,
     weeklyFrequency: Number(document.getElementById('obFreq').value) || 3,
   };
+  profile.schedule = defaultSchedule(profile.weeklyFrequency);
   await Store.setProfile(profile);
   document.getElementById('onboardingOverlay').classList.add('hidden');
   fillProfileForm(profile);
   refreshNutrition();
 }
 
+// ===== Mashg'ulot kunlari (0 = yakshanba ... 6 = shanba; ekranda dushanbadan boshlanadi) =====
+const DEFAULT_DAYS = { 1: [3], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+let scheduleDays = new Set(DEFAULT_DAYS[3]);
+let scheduleTouched = false;
+
+function defaultDays(freq) { return DEFAULT_DAYS[Math.min(Math.max(Number(freq) || 3, 1), 7)].slice(); }
+function defaultSchedule(freq) { return { days: defaultDays(freq), time: '09:00', enabled: true }; }
+
+(function fillTimes() {
+  const sel = document.getElementById('pRemindTime');
+  for (let h = 5; h <= 21; h++) {
+    for (const m of ['00', '30']) {
+      const v = `${String(h).padStart(2, '0')}:${m}`;
+      const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+    }
+  }
+  sel.value = '09:00';
+})();
+
+function renderDays() {
+  const short = t('daysShort').split(',');
+  document.getElementById('pDays').innerHTML = DAY_ORDER.map((d, i) =>
+    `<button type="button" data-d="${d}" class="${scheduleDays.has(d) ? 'on' : ''}">${short[i]}</button>`).join('');
+  renderReminderNote();
+}
+
+function daysText(days) {
+  if (days.length === 7) return t('everyDay');
+  const full = t('daysFull').split(',');
+  return DAY_ORDER.filter((d) => days.includes(d)).map((d) => full[DAY_ORDER.indexOf(d)]).join(', ');
+}
+
+function renderReminderNote() {
+  const note = document.getElementById('reminderNote');
+  const on = document.getElementById('pRemind').checked;
+  if (!isTelegram) note.textContent = t('reminderNoteWeb');
+  else if (!on || !scheduleDays.size) note.textContent = t('reminderNoteOff');
+  else note.textContent = t('reminderNoteTg').replace('{days}', daysText([...scheduleDays])).replace('{time}', document.getElementById('pRemindTime').value);
+}
+
+function currentSchedule() {
+  return { days: [...scheduleDays].sort(), time: document.getElementById('pRemindTime').value, enabled: document.getElementById('pRemind').checked };
+}
+
+document.getElementById('pDays').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-d]');
+  if (!b) return;
+  const d = Number(b.dataset.d);
+  scheduleDays.has(d) ? scheduleDays.delete(d) : scheduleDays.add(d);
+  scheduleTouched = true;
+  document.getElementById('pFreq').value = scheduleDays.size || 1;
+  renderDays();
+});
+document.getElementById('pFreq').addEventListener('input', () => {
+  if (scheduleTouched) return;
+  scheduleDays = new Set(defaultDays(document.getElementById('pFreq').value));
+  renderDays();
+});
+document.getElementById('pRemindTime').addEventListener('change', renderReminderNote);
+document.getElementById('pRemind').addEventListener('change', renderReminderNote);
+
 function fillProfileForm(p) {
   if (!p) return;
   setSuppProfile(p);
+  const sch = p.schedule || defaultSchedule(p.weeklyFrequency);
+  scheduleDays = new Set(Array.isArray(sch.days) ? sch.days : defaultDays(p.weeklyFrequency));
+  scheduleTouched = !!p.schedule;
+  document.getElementById('pRemindTime').value = sch.time || '09:00';
+  document.getElementById('pRemind').checked = sch.enabled !== false;
+  renderDays();
   document.getElementById('pName').value = p.name || '';
   document.getElementById('pGender').value = p.gender || 'male';
   document.getElementById('pAge').value = p.age || '';
@@ -1470,6 +1577,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
     weeklyFrequency: Number(document.getElementById('pFreq').value) || 3,
     experience: document.getElementById('pExp').value,
     activity: document.getElementById('pActivity').value,
+    schedule: currentSchedule(),
   };
   await Store.setProfile(profile);
   setSuppProfile(profile);

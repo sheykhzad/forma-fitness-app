@@ -41,7 +41,7 @@ const SAMPLE_PLAN = `Bugun **ko'krak va yelka** ishlaymiz: energiyangiz yaxshi, 
 - **Vaqt:** 2 daqiqa
 Keyingi safar asosiy mashqda vaznni 2,5 kg oshiring.`;
 
-function setup({ failFirstPlan = false } = {}) {
+function setup({ failFirstPlan = false, botMode } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forma-test-'));
   const store = createFileStore(path.join(dir, 'db.json'));
   const sent = [];
@@ -71,7 +71,7 @@ function setup({ failFirstPlan = false } = {}) {
   let clock = Date.parse('2026-12-15T09:00:00Z');
   const flow = createFlow({
     api, store, callAI, catalog, systemPrompt: 'TIZIM', appUrl: 'https://forma.example', imgDir: '/tmp',
-    reportDelayMin: 120, now: () => clock, log: { error: () => {} },
+    reportDelayMin: 120, botMode, now: () => clock, log: { error: () => {} },
   });
   const user = { id: 555, first_name: 'Sinov' };
   const chat = { id: 555, type: 'private' };
@@ -79,6 +79,7 @@ function setup({ failFirstPlan = false } = {}) {
   return {
     sent, aiCalls, store, flow,
     advance: (ms) => { clock += ms; },
+    setClock: (iso) => { clock = Date.parse(iso); },
     say: (text) => flow.onMessage({ message_id: mid++, from: user, chat, text }),
     photo: (fileId) => flow.onMessage({ message_id: mid++, from: user, chat, photo: [{ file_id: fileId + '_s' }, { file_id: fileId }] }),
     tap: (data, messageId = 1) => flow.onCallback({ id: 'q' + mid++, from: user, data, message: { message_id: messageId, chat } }),
@@ -313,4 +314,83 @@ test("barcha xabarlar o'zbek tilida (kirill harflari va inglizcha so'zlar yo'q)"
     assert.ok(!/[а-яё]/i.test(s), `kirill harfi: ${s.slice(0, 80)}`);
     assert.ok(!/\b(coach|workout|AI|plan|report|ok|menu|demo)\b/i.test(s), `inglizcha so'z: ${s.slice(0, 120)}`);
   }
+});
+
+test("mashg'ulot kuni eslatmasi: vaqt, takrorlanmaslik, keyinroq, ko'chirish, dam olish", async () => {
+  const t = setup({ botMode: 'app' });
+  await onboard(t);
+  // Jadval: dushanba, chorshanba, juma — soat 09:00 (Toshkent)
+  await t.store.update('tg_555', (u) => { u.profile.schedule = { days: [1, 3, 5], time: '09:00', enabled: true }; });
+  const reminders = () => t.sent.filter((x) => x.type === 'message' && /mashg'ulot (kuni|bor)/.test(x.text));
+
+  t.setClock('2026-12-16T03:00:00Z'); // chorshanba 08:00 — hali erta
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 0);
+
+  t.setClock('2026-12-16T04:01:00Z'); // chorshanba 09:01
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 1);
+  const r1 = reminders()[0];
+  assert.match(r1.text, /Aziz, bugun mashg'ulot kuni!/);
+  assert.match(r1.text, /Du, Ch, Ju/);
+  const btns = t.buttons(r1);
+  assert.deepStrictEqual(btns[0].web_app, { url: 'https://forma.example' });
+  assert.deepStrictEqual(btns.slice(1).map((b) => b.callback_data), ['rm:snooze', 'rm:move', 'rm:rest']);
+  assert.ok(!/[\u0400-\u04FF]/.test(r1.text + btns.map((b) => b.text).join('')));
+
+  await t.flow.tick(); // bir kunda bir marta
+  assert.strictEqual(reminders().length, 1);
+
+  await t.tap('rm:snooze');
+  assert.match(t.lastMsg().text, /soat 10:01 da yana eslataman/);
+  t.advance(30 * 60000);
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 1);
+  t.advance(31 * 60000);
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 2);
+  assert.match(reminders()[1].text, /eslatib qo'yaman: bugun mashg'ulot bor/);
+
+  await t.tap('rm:move');
+  assert.match(t.lastMsg().text, /ertaga — payshanba kuniga ko'chirildi/);
+  t.setClock('2026-12-17T04:05:00Z'); // payshanba — jadvalda yo'q, lekin ko'chirilgan
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 3);
+  assert.match(reminders()[2].text, /ko'chirilgan mashg'ulot kuni/);
+
+  t.setClock('2026-12-18T04:05:00Z'); // juma
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 4);
+  await t.tap('rm:rest');
+  assert.match(t.lastMsg().text, /Keyingi mashg'ulot: dushanba, soat 09:00/);
+
+  t.setClock('2026-12-19T04:05:00Z'); // shanba — dam olish kuni
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 4);
+
+  t.setClock('2026-12-23T17:30:00Z'); // chorshanba 22:30 — kechasi yubormaydi
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 4);
+
+  // Bugun reja allaqachon olingan bo'lsa eslatmaydi
+  t.setClock('2026-12-25T03:30:00Z'); // juma 08:30
+  await t.store.update('tg_555', (u) => { u.todayPlan = { id: 'x1', createdAt: new Date(Date.parse('2026-12-25T03:20:00Z')).toISOString(), exercises: [] }; });
+  t.setClock('2026-12-25T04:05:00Z');
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 4);
+
+  // O'chirilgan bo'lsa eslatmaydi
+  await t.store.update('tg_555', (u) => { u.profile.schedule.enabled = false; u.todayPlan = null; });
+  t.setClock('2026-12-28T04:05:00Z'); // dushanba
+  await t.flow.tick();
+  assert.strictEqual(reminders().length, 4);
+});
+
+test("jadval: chastotaga qarab standart kunlar", () => {
+  const SCH = require('../bot/schedule');
+  assert.deepStrictEqual(SCH.defaultDays(3), [1, 3, 5]);
+  assert.deepStrictEqual(SCH.defaultDays(2), [2, 5]);
+  assert.deepStrictEqual(SCH.effectiveSchedule({ weeklyFrequency: 4 }), { days: [1, 2, 4, 5], time: '09:00', enabled: true });
+  assert.strictEqual(SCH.daysLabel([1, 3, 5]), 'Du, Ch, Ju');
+  assert.strictEqual(SCH.nextTrainingDate({ days: [1, 3, 5] }, '2026-12-18'), '2026-12-21');
 });

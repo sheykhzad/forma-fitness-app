@@ -1,0 +1,16 @@
+# Bepul Render serveri 15 daqiqa jim tursa uxlaydi va bot eslatmalari kechikadi.
+# Bu ish har 10 daqiqada /health manziliga murojaat qilib, serverni uyg'oq ushlaydi.
+name: Serverni uyg'oq ushlash
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Forma serveriga murojaat
+        run: curl -fsS --max-time 90 --retry 2 https://forma-fitness-app-r18w.onrender.com/health

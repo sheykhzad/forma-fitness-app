@@ -643,6 +643,7 @@ if (BOT_TOKEN) {
     appUrl: APP_URL,
     imgDir: path.join(__dirname, 'public', 'ex-img'),
     reportDelayMin: REPORT_DELAY_MINUTES,
+    botMode: BOT_MODE,
   });
 
   if (BOT_MODE === 'chat') {
