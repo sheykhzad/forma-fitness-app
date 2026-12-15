@@ -177,6 +177,49 @@
     border: 1px solid #2c313c; cursor: pointer;
   }
   .compare-photos { display: flex; gap: 16px; margin-top: 12px; }
+
+  .report-card { border: 1px solid rgba(74,222,128,0.25); }
+  .report-due {
+    background: rgba(250,204,21,0.12); color: #facc15; border-radius: 10px;
+    padding: 9px 12px; font-size: 13px; margin-bottom: 12px; font-weight: 600;
+  }
+  .rep-ex {
+    background: var(--card-2); border: 1px solid #2c313c; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .rep-ex.done { border-color: rgba(74,222,128,0.45); }
+  .rep-ex-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .rep-box {
+    width: 22px; height: 22px; border-radius: 7px; border: 2px solid #3a404c;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    font-size: 13px; color: #06250f; font-weight: 800;
+  }
+  .rep-ex.done .rep-box { background: var(--accent); border-color: var(--accent); }
+  .rep-name { font-size: 14px; font-weight: 600; flex: 1; }
+  .rep-edit { width: auto; background: transparent; color: var(--muted); padding: 4px 6px; font-size: 13px; }
+  .rep-target { font-size: 12px; color: var(--muted); margin: 4px 0 0 32px; }
+  .rep-fact { margin: 8px 0 0 32px; display: none; }
+  .rep-ex.editing .rep-fact { display: flex; }
+  .rep-fact input, .rep-extra input { padding: 8px 9px; font-size: 13px; }
+  .rep-extra { display: flex; gap: 6px; margin-bottom: 8px; }
+  .rep-extra input:first-child { flex: 2.2; }
+  .rep-extra input { flex: 1; min-width: 0; }
+  .rep-extra .rep-del { width: auto; background: transparent; color: var(--danger); padding: 4px 6px; }
+  .report-sub { font-size: 13px; color: var(--muted); margin: 14px 0 8px; font-weight: 600; }
+  .feeling-row { display: flex; gap: 6px; }
+  .feeling-row button { flex: 1; background: var(--card-2); font-size: 20px; padding: 8px 0; border: 2px solid transparent; }
+  .feeling-row button.on { border-color: var(--accent); background: rgba(74,222,128,0.12); }
+  .report-feedback {
+    background: var(--card-2); border-radius: 12px; padding: 12px; margin-top: 12px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .report-feedback .who { color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+  .history-head { display: flex; justify-content: space-between; align-items: center; }
+  .history-head h2 { margin-bottom: 6px; }
+  .streak { font-size: 13px; font-weight: 700; color: #fb923c; }
+  .hist-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #262a33; font-size: 13px; }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item .meta { color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -249,18 +292,45 @@
       <button class="btn-primary" id="progressCtaBtn" data-i18n="progressCtaBtn"></button>
     </div>
 
-    <div class="card">
-      <h2 data-i18n="logTitle"></h2>
-      <div class="row">
-        <input id="logExercise" data-i18n-ph="placeholderExercise" />
+    <div class="card report-card" id="reportCard" style="display:none">
+      <div class="report-due" id="reportDueBanner" style="display:none">⏰ <span data-i18n="reportDue"></span></div>
+      <h2>📋 <span data-i18n="reportTitle"></span></h2>
+      <p class="muted" data-i18n="reportSubtitle"></p>
+      <button class="btn-primary" id="reportAllDoneBtn" data-i18n="btnAllDone"></button>
+      <div id="reportExercises" style="margin-top:12px"></div>
+
+      <div class="report-sub" data-i18n="reportExtrasTitle"></div>
+      <div id="reportExtras"></div>
+      <button class="btn-secondary btn-sm" id="addExtraBtn" data-i18n="btnAddExtra"></button>
+
+      <label data-i18n="reportFeeling"></label>
+      <div class="feeling-row" id="feelingRow">
+        <button type="button" data-v="1">😫</button>
+        <button type="button" data-v="2">😕</button>
+        <button type="button" data-v="3">😐</button>
+        <button type="button" data-v="4">🙂</button>
+        <button type="button" data-v="5">💪</button>
       </div>
-      <div class="row" style="margin-top:8px">
-        <input id="logSets" type="number" data-i18n-ph="placeholderSets" min="1" />
-        <input id="logReps" type="number" data-i18n-ph="placeholderReps" min="1" />
-        <input id="logWeight" type="number" data-i18n-ph="placeholderWeight" min="0" />
+
+      <label data-i18n="reportNoteLabel"></label>
+      <textarea id="reportNote" data-i18n-ph="placeholderReportNote"></textarea>
+
+      <button class="btn-primary" style="margin-top:12px" id="sendReportBtn" data-i18n="btnSendReport"></button>
+      <button class="btn-danger btn-sm" style="width:100%;margin-top:6px" id="reportSkippedBtn" data-i18n="btnSkippedToday"></button>
+    </div>
+
+    <div class="card" id="reportDoneCard" style="display:none">
+      <h2>✅ <span data-i18n="reportSaved"></span></h2>
+      <div id="reportDoneSummary"></div>
+      <div id="reportFeedback" class="report-feedback" style="display:none"></div>
+    </div>
+
+    <div class="card" id="historyCard">
+      <div class="history-head">
+        <h2 data-i18n="workoutHistoryTitle"></h2>
+        <div class="streak" id="streakBadge"></div>
       </div>
-      <button class="btn-secondary" style="margin-top:10px" id="addLogBtn" data-i18n="btnAdd"></button>
-      <div id="logList" style="margin-top:10px"></div>
+      <div id="reportHistory"></div>
     </div>
   </section>
 
@@ -525,7 +595,32 @@ const translations = {
     btnPreparing: "Tayyorlanmoqda...",
     planTitle: "Bugungi reja",
     btnNewBrief: "Qayta so'rovdan o'tish",
-    logTitle: "Mashqni qayd etish",
+    reportTitle: "Bugungi mashg'ulot hisoboti",
+    reportSubtitle: "Ro'yxat rejangizdan tayyorlandi — faqat bajarganingizni belgilang. Rejadan farq qilsa ✏️ ni bosing.",
+    reportDue: "Mashg'ulot vaqti o'tdi — qanday o'tdi? Hisobot bering.",
+    btnAllDone: "✅ Hammasini rejadagidek bajardim",
+    reportExtrasTitle: "Qo'shimcha mashqlar (rejada yo'q edi)",
+    btnAddExtra: "+ Qo'shimcha mashq qo'shish",
+    placeholderExtraName: "Mashq nomi",
+    reportFeeling: "O'zingizni qanday his qildingiz?",
+    reportNoteLabel: "Nimalar bo'ldi? (ixtiyoriy)",
+    placeholderReportNote: "masalan: oxirgi to'plamda kuch yetmadi, tizza biroz og'ridi...",
+    btnSendReport: "Hisobotni yuborish",
+    btnSkippedToday: "Bugun bajarmadim",
+    btnSending: "Yuborilmoqda...",
+    reportSaved: "Hisobot qabul qilindi",
+    reportPlanLabel: "Reja",
+    reportExDone: "mashq bajarildi",
+    reportExtrasCount: "qo'shimcha mashq",
+    coachSays: "Murabbiy fikri",
+    workoutHistoryTitle: "Mashg'ulotlar tarixi",
+    monthsShort: "yan,fev,mar,apr,may,iyun,iyul,avg,sen,okt,noy,dek",
+    historyEmpty: "Hali hisobot yo'q. Birinchi mashg'ulotdan keyin shu yerda ko'rinadi.",
+    streakDays: "kun ketma-ket",
+    statusDone: "To'liq bajarildi",
+    statusPartial: "Qisman bajarildi",
+    statusSkipped: "Bajarilmadi",
+    needOneMark: "Kamida bitta mashqni belgilang yoki qo'shimcha mashq kiriting.",
     placeholderExercise: "Mashq nomi",
     placeholderSets: "To'plam",
     placeholderReps: "Takror",
@@ -664,7 +759,32 @@ const translations = {
     btnPreparing: "Готовится...",
     planTitle: "План на сегодня",
     btnNewBrief: "Пройти опрос заново",
-    logTitle: "Запись упражнения",
+    reportTitle: "Отчёт о сегодняшней тренировке",
+    reportSubtitle: "Список составлен по вашему плану — просто отметьте выполненное. Если было иначе, нажмите ✏️.",
+    reportDue: "Время тренировки прошло — как всё прошло? Заполните отчёт.",
+    btnAllDone: "✅ Всё выполнил по плану",
+    reportExtrasTitle: "Дополнительные упражнения (не было в плане)",
+    btnAddExtra: "+ Добавить упражнение",
+    placeholderExtraName: "Название упражнения",
+    reportFeeling: "Как вы себя чувствовали?",
+    reportNoteLabel: "Что произошло? (необязательно)",
+    placeholderReportNote: "например: в последнем подходе не хватило сил, немного болело колено...",
+    btnSendReport: "Отправить отчёт",
+    btnSkippedToday: "Сегодня не выполнил",
+    btnSending: "Отправка...",
+    reportSaved: "Отчёт принят",
+    reportPlanLabel: "План",
+    reportExDone: "упражнений выполнено",
+    reportExtrasCount: "доп. упражнений",
+    coachSays: "Мнение тренера",
+    workoutHistoryTitle: "История тренировок",
+    monthsShort: "янв,фев,мар,апр,мая,июн,июл,авг,сен,окт,ноя,дек",
+    historyEmpty: "Отчётов пока нет. После первой тренировки они появятся здесь.",
+    streakDays: "дн. подряд",
+    statusDone: "Выполнено полностью",
+    statusPartial: "Выполнено частично",
+    statusSkipped: "Не выполнено",
+    needOneMark: "Отметьте хотя бы одно упражнение или добавьте дополнительное.",
     placeholderExercise: "Название упражнения",
     placeholderSets: "Подходы",
     placeholderReps: "Повторения",
@@ -781,7 +901,7 @@ function applyLanguage(lang) {
   document.getElementById('langUz').classList.toggle('active', lang === 'uz');
   document.getElementById('langRu').classList.toggle('active', lang === 'ru');
   document.getElementById('modeBadge').textContent = isTelegram ? t('modeTelegram') : t('modeWeb');
-  renderLogList();
+  refreshReportUI();
   loadProgress();
   refreshNutrition();
 }
@@ -829,22 +949,24 @@ const Store = {
   },
   async setTodayPlan(plan) {
     if (isTelegram) return (await api('/api/workout/today', 'POST', plan)).todayPlan;
-    lsSet('forma_today_plan', plan);
-    return plan;
+    const local = { ...plan, id: Math.random().toString(16).slice(2, 12), createdAt: new Date().toISOString(), reportedAt: null };
+    lsSet('forma_today_plan', local);
+    return local;
   },
-  async logWorkout(entry) {
-    if (isTelegram) return api('/api/workout/log', 'POST', entry);
-    const list = lsGet('forma_workout_log', []);
-    list.push(entry);
-    lsSet('forma_workout_log', list);
-    return { ok: true, entry };
+  async getReports() {
+    if (isTelegram) return (await api('/api/workout/reports')).reports || [];
+    return lsGet('forma_reports', []);
   },
-  async getWorkoutLog() {
-    if (isTelegram) {
-      const p = await api('/api/progress');
-      return (p.progress || []).filter((x) => x.type === 'workout' || x.exercise);
+  async submitReport(body) {
+    const res = await api('/api/workout/report', 'POST', body);
+    if (!isTelegram) {
+      const list = lsGet('forma_reports', []);
+      list.push(res.report);
+      lsSet('forma_reports', list.slice(-200));
+      const plan = lsGet('forma_today_plan', null);
+      if (plan) { plan.reportedAt = res.report.createdAt; lsSet('forma_today_plan', plan); }
     }
-    return lsGet('forma_workout_log', []);
+    return res.report;
   },
   async getProgress() {
     if (isTelegram) return (await api('/api/progress')).progress;
@@ -1121,12 +1243,14 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
   btn.textContent = t('btnPreparing');
   try {
     const reply = await sendCoachMessage(briefText, { silent: true });
-    const plan = { brief, text: reply };
-    await Store.setTodayPlan(plan);
+    const plan = { brief, text: reply, exercises: extractExercises(reply), lang: currentLang };
+    currentPlan = await Store.setTodayPlan(plan);
     document.getElementById('planText').innerHTML = renderWorkoutPlan(reply);
     document.getElementById('planCard').style.display = 'block';
     document.getElementById('briefCard').style.display = 'none';
     document.getElementById('progressCtaCard').style.display = 'block';
+    resetReportDraft();
+    refreshReportUI();
   } catch (err) {
     alert(err.message);
   } finally {
@@ -1137,36 +1261,244 @@ document.getElementById('getWorkoutBtn').addEventListener('click', async () => {
 
 document.getElementById('newBriefBtn').addEventListener('click', () => {
   document.getElementById('planCard').style.display = 'none';
+  document.getElementById('reportDoneCard').style.display = 'none';
   document.getElementById('briefCard').style.display = 'block';
 });
 
-let workoutLogCache = [];
-document.getElementById('addLogBtn').addEventListener('click', async () => {
-  const entry = {
-    exercise: document.getElementById('logExercise').value,
-    sets: document.getElementById('logSets').value,
-    reps: document.getElementById('logReps').value,
-    weight: document.getElementById('logWeight').value,
-    date: new Date().toISOString().slice(0, 10),
+// ===== Mashg'ulot hisoboti =====
+const REPORT_DUE_MS = 2 * 60 * 60 * 1000;
+let currentPlan = null;
+let reportsCache = [];
+let reportDraft = null;
+
+function stripMd(str) {
+  return String(str || '').replace(/\*\*/g, '').replace(/^[-*]\s+/, '').trim();
+}
+
+// Reja matnidan mashqlar ro'yxatini ajratib olish ("#### 1. Nomi" bo'limlari).
+function extractExercises(text) {
+  const list = [];
+  let cur = null;
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    const h = line.match(/^#{3,6}\s+\d+\.\s*(.+)$/);
+    if (h) { cur = { name: stripMd(h[1]), target: '', rows: [] }; list.push(cur); continue; }
+    if (/^#{1,6}\s/.test(line)) { cur = null; continue; }
+    if (cur && line) cur.rows.push(stripMd(line));
+  }
+  const keyRe = /to'plam|to‘plam|takror|vazn|kuch sarfi|подход|повтор|вес|нагрузк/i;
+  return list.slice(0, 20).map((e) => {
+    let parts = e.rows.filter((r) => keyRe.test(r)).map((r) => r.replace(/^[^:]{1,40}:\s*/, ''));
+    if (!parts.length) parts = e.rows.filter((r) => /\d/.test(r)).slice(0, 1);
+    let target = parts.slice(0, 2).join(' · ');
+    if (target.length > 90) target = target.slice(0, 88) + '…';
+    return { name: e.name.slice(0, 120), target };
+  });
+}
+
+function planExercises(plan) {
+  if (!plan) return [];
+  if (Array.isArray(plan.exercises) && plan.exercises.length) return plan.exercises;
+  return extractExercises(plan.text);
+}
+
+function resetReportDraft() {
+  const ex = planExercises(currentPlan);
+  reportDraft = {
+    exercises: ex.map((e) => ({ name: e.name, target: e.target || '', done: false, sets: '', reps: '', weight: '', editing: false })),
+    extras: [],
+    feeling: null,
   };
-  if (!entry.exercise) return;
-  await Store.logWorkout(entry);
-  workoutLogCache.push(entry);
-  renderLogList();
-  document.getElementById('logExercise').value = '';
-  document.getElementById('logSets').value = '';
-  document.getElementById('logReps').value = '';
-  document.getElementById('logWeight').value = '';
+  const note = document.getElementById('reportNote');
+  if (note) note.value = '';
+}
+
+function escAttr(v) { return escapeHtml(String(v ?? '')).replace(/"/g, '&quot;'); }
+
+function renderReportExercises() {
+  const box = document.getElementById('reportExercises');
+  box.innerHTML = reportDraft.exercises.map((e, i) => `
+    <div class="rep-ex ${e.done ? 'done' : ''} ${e.editing ? 'editing' : ''}" data-i="${i}">
+      <div class="rep-ex-head" data-act="toggle">
+        <div class="rep-box">${e.done ? '✓' : ''}</div>
+        <div class="rep-name">${escapeHtml(e.name)}</div>
+        <button type="button" class="rep-edit" data-act="edit">✏️</button>
+      </div>
+      ${e.target ? `<div class="rep-target">${t('reportPlanLabel')}: ${escapeHtml(e.target)}</div>` : ''}
+      <div class="row rep-fact">
+        <input type="number" min="0" data-f="sets" placeholder="${escAttr(t('placeholderSets'))}" value="${escAttr(e.sets)}" />
+        <input type="number" min="0" data-f="reps" placeholder="${escAttr(t('placeholderReps'))}" value="${escAttr(e.reps)}" />
+        <input type="number" min="0" step="0.5" data-f="weight" placeholder="${escAttr(t('placeholderWeight'))}" value="${escAttr(e.weight)}" />
+      </div>
+    </div>`).join('');
+
+  const extras = document.getElementById('reportExtras');
+  extras.innerHTML = reportDraft.extras.map((e, i) => `
+    <div class="rep-extra" data-i="${i}">
+      <input data-f="name" placeholder="${escAttr(t('placeholderExtraName'))}" value="${escAttr(e.name)}" />
+      <input type="number" min="0" data-f="sets" placeholder="${escAttr(t('placeholderSets'))}" value="${escAttr(e.sets)}" />
+      <input type="number" min="0" data-f="reps" placeholder="${escAttr(t('placeholderReps'))}" value="${escAttr(e.reps)}" />
+      <input type="number" min="0" step="0.5" data-f="weight" placeholder="kg" value="${escAttr(e.weight)}" />
+      <button type="button" class="rep-del" data-act="del">✕</button>
+    </div>`).join('');
+
+  document.querySelectorAll('#feelingRow button').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === reportDraft.feeling));
+}
+
+document.getElementById('reportExercises').addEventListener('click', (e) => {
+  const card = e.target.closest('.rep-ex');
+  if (!card) return;
+  const item = reportDraft.exercises[Number(card.dataset.i)];
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  if (act.dataset.act === 'edit') { item.editing = !item.editing; if (item.editing) item.done = true; }
+  else if (act.dataset.act === 'toggle') item.done = !item.done;
+  renderReportExercises();
+});
+document.getElementById('reportExercises').addEventListener('input', (e) => {
+  const card = e.target.closest('.rep-ex');
+  if (!card || !e.target.dataset.f) return;
+  reportDraft.exercises[Number(card.dataset.i)][e.target.dataset.f] = e.target.value;
+});
+document.getElementById('reportExtras').addEventListener('input', (e) => {
+  const row = e.target.closest('.rep-extra');
+  if (!row || !e.target.dataset.f) return;
+  reportDraft.extras[Number(row.dataset.i)][e.target.dataset.f] = e.target.value;
+});
+document.getElementById('reportExtras').addEventListener('click', (e) => {
+  const row = e.target.closest('.rep-extra');
+  if (!row || !e.target.closest('[data-act="del"]')) return;
+  reportDraft.extras.splice(Number(row.dataset.i), 1);
+  renderReportExercises();
+});
+document.getElementById('addExtraBtn').addEventListener('click', () => {
+  reportDraft.extras.push({ name: '', sets: '', reps: '', weight: '' });
+  renderReportExercises();
+  const inputs = document.querySelectorAll('#reportExtras .rep-extra input[data-f="name"]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+document.getElementById('feelingRow').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  reportDraft.feeling = Number(b.dataset.v);
+  renderReportExercises();
 });
 
-function renderLogList() {
-  const el = document.getElementById('logList');
-  if (!el) return;
-  if (!workoutLogCache.length) { el.innerHTML = ''; return; }
-  el.innerHTML = workoutLogCache.slice(-8).reverse().map((e) =>
-    `<div class="list-item"><span>${e.exercise}</span><span>${e.sets}×${e.reps} — ${e.weight || 0} ${t('kgSuffix')}</span></div>`
-  ).join('');
+async function submitReport(forcedStatus) {
+  const exercises = reportDraft.exercises.map(({ editing, ...rest }) => rest);
+  const extras = reportDraft.extras.filter((e) => e.name.trim());
+  const doneCount = exercises.filter((e) => e.done).length;
+  let status = forcedStatus;
+  if (!status) {
+    if (!doneCount && !extras.length) { alert(t('needOneMark')); return; }
+    status = doneCount === exercises.length && exercises.length ? 'done' : 'partial';
+  }
+  const btn = document.getElementById('sendReportBtn');
+  btn.disabled = true;
+  btn.textContent = t('btnSending');
+  try {
+    const report = await Store.submitReport({
+      planId: currentPlan && currentPlan.id,
+      status,
+      exercises,
+      extras,
+      feeling: reportDraft.feeling,
+      note: document.getElementById('reportNote').value,
+      lang: currentLang,
+      profile: await Store.getProfile(),
+    });
+    if (currentPlan) currentPlan.reportedAt = report.createdAt;
+    reportsCache.push(report);
+    showReportDone(report);
+    refreshReportUI();
+    document.getElementById('reportDoneCard').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('btnSendReport');
+  }
 }
+
+document.getElementById('sendReportBtn').addEventListener('click', () => submitReport());
+document.getElementById('reportAllDoneBtn').addEventListener('click', () => {
+  reportDraft.exercises.forEach((e) => { e.done = true; });
+  renderReportExercises();
+  submitReport('done');
+});
+document.getElementById('reportSkippedBtn').addEventListener('click', () => {
+  reportDraft.exercises.forEach((e) => { e.done = false; });
+  submitReport('skipped');
+});
+
+function statusLabel(s) {
+  return s === 'done' ? '✅ ' + t('statusDone') : s === 'partial' ? '🟡 ' + t('statusPartial') : '❌ ' + t('statusSkipped');
+}
+
+function showReportDone(report) {
+  const total = (report.exercises || []).length;
+  const done = (report.exercises || []).filter((e) => e.done).length;
+  const extras = (report.extras || []).length;
+  let html = `<div class="list-item"><span>${statusLabel(report.status)}</span><span>${done}/${total} ${t('reportExDone')}</span></div>`;
+  if (extras) html += `<div class="list-item"><span>➕ ${extras} ${t('reportExtrasCount')}</span><span>${report.extras.map((e) => escapeHtml(e.name)).join(', ')}</span></div>`;
+  document.getElementById('reportDoneSummary').innerHTML = html;
+  const fb = document.getElementById('reportFeedback');
+  if (report.feedback) {
+    fb.innerHTML = `<div class="who">🧑‍🏫 ${t('coachSays')}</div><div class="md-content">${renderMarkdown(report.feedback)}</div>`;
+    fb.style.display = 'block';
+  } else {
+    fb.style.display = 'none';
+  }
+  document.getElementById('reportDoneCard').style.display = 'block';
+}
+
+function dayKey(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function computeStreak(reports) {
+  const days = new Set(reports.filter((r) => r.status !== 'skipped').map((r) => dayKey(r.createdAt)));
+  const d = new Date();
+  if (!days.has(dayKey(d.toISOString()))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(dayKey(d.toISOString()))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+const FEELING_EMOJI = { 1: '😫', 2: '😕', 3: '😐', 4: '🙂', 5: '💪' };
+
+function renderHistory() {
+  const el = document.getElementById('reportHistory');
+  const streak = computeStreak(reportsCache);
+  document.getElementById('streakBadge').textContent = streak ? `🔥 ${streak} ${t('streakDays')}` : '';
+  if (!reportsCache.length) { el.innerHTML = `<div class="empty">${t('historyEmpty')}</div>`; return; }
+  const months = t('monthsShort').split(',');
+  el.innerHTML = reportsCache.slice(-10).reverse().map((r) => {
+    const total = (r.exercises || []).length;
+    const done = (r.exercises || []).filter((e) => e.done).length;
+    const dt = new Date(r.createdAt);
+    const date = `${dt.getDate()}-${months[dt.getMonth()]}`;
+    const extra = (r.extras || []).length ? ` · +${r.extras.length}` : '';
+    return `<div class="hist-item"><div><div>${statusLabel(r.status)}</div><div class="meta">${date} · ${done}/${total}${extra}</div></div><div style="font-size:20px">${FEELING_EMOJI[r.feeling] || ''}</div></div>`;
+  }).join('');
+}
+
+function refreshReportUI() {
+  if (!reportDraft) return;
+  const card = document.getElementById('reportCard');
+  const pending = currentPlan && currentPlan.text && !currentPlan.reportedAt && planExercises(currentPlan).length;
+  card.style.display = pending ? 'block' : 'none';
+  if (pending) {
+    // Til almashganda ism/maqsad o'zgarmaydi, faqat yozuvlar qayta chiziladi.
+    renderReportExercises();
+    const created = Date.parse(currentPlan.createdAt || '');
+    document.getElementById('reportDueBanner').style.display = created && Date.now() - created >= REPORT_DUE_MS ? 'block' : 'none';
+  }
+  renderHistory();
+}
+
+setInterval(() => { if (reportDraft) refreshReportUI.call(null); }, 5 * 60 * 1000);
 
 function compressImage(file, maxWidth, quality) {
   return new Promise((resolve, reject) => {
@@ -1428,8 +1760,14 @@ async function init() {
     document.getElementById('progressCtaCard').style.display = 'block';
   }
 
-  workoutLogCache = (await Store.getWorkoutLog()) || [];
-  renderLogList();
+  currentPlan = plan || null;
+  try { reportsCache = (await Store.getReports()) || []; } catch { reportsCache = []; }
+  resetReportDraft();
+  refreshReportUI();
+  if (new URLSearchParams(location.search).get('report') === '1') {
+    const target = document.getElementById('reportCard').style.display === 'block' ? 'reportCard' : 'historyCard';
+    setTimeout(() => document.getElementById(target).scrollIntoView({ behavior: 'smooth' }), 300);
+  }
 
   renderChat(Store.getChat());
   loadProgress();

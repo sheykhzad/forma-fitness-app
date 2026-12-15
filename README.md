@@ -76,14 +76,15 @@ git push -u origin main
 3. GitHub repositorylaringiz ro'yxatidan `forma-fitness-app` ni tanlang (agar ko'rinmasa, **Configure account** orqali ruxsat berishingiz kerak bo'lishi mumkin).
 4. Sozlamalarni to'ldiring:
    - **Name**: `forma-fitness-app` (yoki o'zingiz xohlagan nom)
-   - **Root Directory**: `outputs` (chunki loyiha shu papkada)
+   - **Root Directory**: bo'sh qoldiring (loyiha repozitoriy ildizida)
    - **Runtime**: `Node`
    - **Build Command**: `npm install`
    - **Start Command**: `npm start`
    - **Instance Type**: Free (sinov uchun yetarli)
 5. Pastroqda **Environment Variables** bo'limini topib, **Add Environment Variable** orqali quyidagilarni qo'shing (qiymatlarni shu yerga, faqat Render'ning o'ziga kiritasiz):
    - `BOT_TOKEN` = BotFather'dan olingan token
-   - `OPENAI_API_KEY` = OpenAI'dan olingan kalit
+   - `GEMINI_API_KEY` = Google AI Studio'dan olingan bepul kalit (tavsiya etiladi)
+   - `OPENAI_API_KEY` = OpenAI'dan olingan kalit (ixtiyoriy, pullik; Gemini kaliti bo'lsa ishlatilmaydi)
    - `OPENAI_MODEL` = `gpt-4o-mini` (yoki boshqa model nomi)
    - `APP_URL` = hozircha bo'sh qoldiring — keyingi qadamda to'ldiramiz
 6. **Create Web Service** tugmasini bosing. Render avtomatik build va deploy qila boshlaydi (bir necha daqiqa vaqt oladi).
@@ -118,3 +119,14 @@ git push -u origin main
 - Voice coach (ovozli xabar yuborish/qabul qilish) qo'shish.
 - Sog'liq hujjatlarini (rasm/PDF) AI orqali tahlil qilish.
 - Progress uchun grafik (vazn/bel trendi) qo'shish.
+
+
+## Mashg'ulot hisoboti
+
+- Mashg'ulot berilganda mashqlar ro'yxati avtomatik "Bugungi mashg'ulot hisoboti" kartasiga ko'chiriladi — foydalanuvchi faqat belgilaydi.
+- `REPORT_DELAY_MINUTES` (standart 120) daqiqadan keyin bot Telegram'da so'raydi: ✅ to'liq / 🟡 qisman / ❌ bajarmadim. Keyin yozilgan matn hisobotga izoh bo'lib qo'shiladi va murabbiy qisqa fikr beradi.
+
+## Render bepul tarifi haqida
+
+- Bepul xizmat 15 daqiqa so'rovsiz qolsa "uxlaydi" — bu vaqtda bot ham eslatma yubormaydi. Uyg'oq turishi uchun bepul kuzatuv xizmatida (masalan cron-job.org yoki UptimeRobot) har 10 daqiqada `https://<sizning-manzil>/health` manziliga so'rov qo'ying.
+- `data/db.json` har qayta joylashda (deploy) o'chadi. Doimiy saqlash uchun keyinroq bepul ma'lumotlar bazasiga o'tish kerak.
