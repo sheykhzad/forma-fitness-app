@@ -5,17 +5,35 @@
 const fs = require('fs');
 const path = require('path');
 
-function createDB({ databaseUrl, filePath, log = console, flushDelayMs = 400, poolFactory } = {}) {
+// Neon'dan ko'pincha ".env" yoki "psql" ko'rinishida nusxalanadi — toza manzilni ajratib olamiz.
+function cleanDatabaseUrl(value) {
+  if (!value) return value;
+  let v = String(value).trim();
+  const m = v.match(/postgres(?:ql)?:\/\/[^\s'"]+/);
+  if (m) v = m[0];
+  return v;
+}
+
+function describeUrl(url) {
+  try { const u = new URL(url); return u.host; } catch { return 'noma\'lum'; }
+}
+
+function createDB({ databaseUrl: rawUrl, filePath, log = console, flushDelayMs = 400, poolFactory } = {}) {
   const state = { users: {} };
   const saved = new Map(); // key → oxirgi saqlangan JSON (faqat o'zgarganlar yoziladi)
   let ready = false;
   let timer = null;
   let flushing = Promise.resolve();
   let pool = null;
+  const databaseUrl = cleanDatabaseUrl(rawUrl);
   const kind = databaseUrl ? 'postgres' : 'file';
 
   async function init() {
     if (kind === 'postgres') {
+      if (!poolFactory && !/^postgres(ql)?:\/\//.test(databaseUrl)) {
+        throw new Error("DATABASE_URL noto'g'ri: u postgresql:// bilan boshlanadigan manzil bo'lishi kerak");
+      }
+      if (!poolFactory) log.log(`Postgres bazasiga ulanilmoqda: ${describeUrl(databaseUrl)}`);
       if (poolFactory) {
         pool = poolFactory();
       } else {
@@ -104,4 +122,4 @@ function createDB({ databaseUrl, filePath, log = console, flushDelayMs = 400, po
   };
 }
 
-module.exports = { createDB };
+module.exports = { createDB, cleanDatabaseUrl };

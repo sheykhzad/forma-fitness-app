@@ -57,3 +57,13 @@ test("Postgres ombori: jadval yaratiladi, faqat o'zgargan foydalanuvchilar yozil
   await d.close();
   assert.strictEqual(rowsInDb.get('tg_9').profile.name, 'Yangilangan');
 });
+
+test("DATABASE_URL: .env va psql ko'rinishidan toza manzil ajratiladi", () => {
+  const { cleanDatabaseUrl } = require('../db');
+  const url = 'postgresql://u:p@ep-x-pooler.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+  assert.strictEqual(cleanDatabaseUrl(url), url);
+  assert.strictEqual(cleanDatabaseUrl(`DATABASE_URL=${url}`), url);
+  assert.strictEqual(cleanDatabaseUrl(`DATABASE_URL="${url}"`), url);
+  assert.strictEqual(cleanDatabaseUrl(`psql '${url}'`), url);
+  assert.strictEqual(cleanDatabaseUrl(`  ${url}\n`), url);
+});
