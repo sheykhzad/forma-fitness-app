@@ -629,6 +629,8 @@ app.post('/api/workout/today/translate', async (req, res) => {
 });
 
 // ===== Telegram bot (chat ko'rinishi, faqat o'zbek tilida) =====
+const botStats = { mode: 'off', updates: 0, lastUpdateAt: null, expectedUrl: null };
+if (!BOT_TOKEN) app.get('/api/bot-status', (req, res) => res.json({ enabled: false }));
 if (BOT_TOKEN) {
   const usePolling = process.env.BOT_POLLING === '1' || !APP_URL;
   const bot = new TelegramBot(BOT_TOKEN, { polling: false });
@@ -664,6 +666,25 @@ if (BOT_TOKEN) {
   // Mashg'ulotdan keyingi "bajardingizmi?" tugmalari ikkala rejimda ham ishlaydi.
   bot.on('callback_query', (q) => { flow.onCallback(q); });
 
+  // Bot holatini tekshirish (maxfiy ma'lumotsiz): webhook to'g'ri joyga ulanganmi, xabarlar kelyaptimi.
+  botStats.mode = usePolling ? 'polling' : 'webhook';
+  app.get('/api/bot-status', async (req, res) => {
+    const out = { enabled: true, mode: botStats.mode, botMode: BOT_MODE, appUrl: APP_URL || null, updatesReceived: botStats.updates, lastUpdateAt: botStats.lastUpdateAt };
+    try {
+      const me = await bot.getMe();
+      out.botUsername = me.username;
+      const info = await bot.getWebHookInfo();
+      out.webhookPointsHere = !!botStats.expectedUrl && info.url === botStats.expectedUrl;
+      out.webhookHost = info.url ? new URL(info.url).host : null;
+      out.pendingUpdates = info.pending_update_count;
+      out.lastError = info.last_error_message || null;
+      out.lastErrorAt = info.last_error_date ? new Date(info.last_error_date * 1000).toISOString() : null;
+    } catch (err) {
+      out.telegramError = err.message;
+    }
+    res.json(out);
+  });
+
   if (usePolling) {
     bot.deleteWebHook().catch(() => {}).finally(() => bot.startPolling());
     bot.on('polling_error', (err) => console.error('Telegram polling xatosi:', err.message));
@@ -672,11 +693,15 @@ if (BOT_TOKEN) {
     // Webhook: Telegram har bir xabarni serverga yuboradi — uxlab qolgan bepul server ham uyg'onadi.
     const hookPath = `/tg-webhook/${crypto.createHash('sha256').update(BOT_TOKEN).digest('hex').slice(0, 32)}`;
     app.post(hookPath, (req, res) => {
+      botStats.updates += 1;
+      botStats.lastUpdateAt = new Date().toISOString();
+      console.log('Telegram xabari keldi:', Object.keys(req.body || {}).filter((k) => k !== 'update_id').join(',') || 'bo\'sh');
       bot.processUpdate(req.body);
       res.sendStatus(200);
     });
+    botStats.expectedUrl = `${APP_URL.replace(/\/$/, '')}${hookPath}`;
     bot.setWebHook(`${APP_URL.replace(/\/$/, '')}${hookPath}`, { allowed_updates: JSON.stringify(['message', 'callback_query']) })
-      .then(() => console.log('Telegram bot webhook rejimida ishga tushdi.'))
+      .then(() => console.log(`Telegram bot webhook rejimida ishga tushdi (${APP_URL.replace(/\/$/, '')}/tg-webhook/…).`))
       .catch((err) => console.error('Webhook o\'rnatilmadi:', err.message));
   }
 
